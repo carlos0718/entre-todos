@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+
+/* Atkinson dibuja el cero tachado, que en los montos se puede leer como un ocho: los números salen de la otra tipografía */
+@font-face {
+  font-family: 'Digits';
+  src: url('@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2') format('woff2-variations');
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+30-39;
+}
+
+/* Colores de baldosa calcárea: porcelana, verde botella, mostaza y ladrillo */
+@theme {
+  --font-sans: 'Digits', 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --color-porcelain: #f3f6f4;
+  --color-grout: #d3ddd8;
+  --color-ink: #16302c;
+  --color-soft: #4f6661;
+  --color-bottle: #17564f;
+  --color-bottle-dark: #0f3f3a;
+  --color-mist: #e2ede9;
+  --color-mustard: #f0b63a;
+  --color-mustard-light: #fdf1d3;
+  --color-brick: #b23f2a;
+  --color-brick-light: #fbe9e4;
+}
+
+@layer base {
+  html { font-size: 112.5%; color-scheme: light; }
+  body { background: var(--color-porcelain); color: var(--color-ink); font-family: var(--font-sans); line-height: 1.5; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
+  button, summary, select, label:has(input[type='checkbox'], input[type='file']) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-mustard); outline-offset: 2px; }
+}
+
+dialog::backdrop { background: rgb(15 40 36 / 0.55); }
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: sheet-in 0.22s ease-out; }
+  .tile-paint { transition: clip-path 0.6s ease-out; }
+  @keyframes sheet-in { from { transform: translateY(1.5rem); opacity: 0; } }
+}

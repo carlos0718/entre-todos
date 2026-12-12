@@ -1,0 +1,396 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "public": {
+          Tables: {
+            "contributions": {
+                  Row: {
+                    "amount": number | null,"created_at": string,"event_id": string,"id": string,"item_id": string | null,"kind": Database["public"]['Enums']["contribution_kind"],"note": string | null,"resolved_at": string | null,"resolved_by": string | null,"status": Database["public"]['Enums']["contribution_status"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount"?: number | null,"created_at"?: string,"event_id": string,"id"?: string,"item_id"?: string | null,"kind": Database["public"]['Enums']["contribution_kind"],"note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status": Database["public"]['Enums']["contribution_status"],"user_id": string
+                  }
+                  Update: {
+                    "amount"?: number | null,"created_at"?: string,"event_id"?: string,"id"?: string,"item_id"?: string | null,"kind"?: Database["public"]['Enums']["contribution_kind"],"note"?: string | null,"resolved_at"?: string | null,"resolved_by"?: string | null,"status"?: Database["public"]['Enums']["contribution_status"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "contributions_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contributions_item_id_event_id_fkey"
+      columns: ["item_id","event_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id","event_id"]
+    },{
+      foreignKeyName: "contributions_resolved_by_fkey"
+      columns: ["resolved_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "contributions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_members": {
+                  Row: {
+                    "event_id": string,"joined_at": string,"role": Database["public"]['Enums']["member_role"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"joined_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"user_id": string
+                  }
+                  Update: {
+                    "event_id"?: string,"joined_at"?: string,"role"?: Database["public"]['Enums']["member_role"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_members_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_members_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"event_secrets": {
+                  Row: {
+                    "event_id": string,"invite_code": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"invite_code": string
+                  }
+                  Update: {
+                    "event_id"?: string,"invite_code"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_secrets_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: true
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"events": {
+                  Row: {
+                    "created_at": string,"created_by": string,"description": string | null,"family_name": string,"family_slug": string,"id": string,"is_surprise": boolean,"name": string,"payment_alias": string | null,"payment_holder": string | null,"slug": string,"target_date": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"description"?: string | null,"family_name": string,"family_slug": string,"id"?: string,"is_surprise"?: boolean,"name": string,"payment_alias"?: string | null,"payment_holder"?: string | null,"slug": string,"target_date"?: string | null
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"description"?: string | null,"family_name"?: string,"family_slug"?: string,"id"?: string,"is_surprise"?: boolean,"name"?: string,"payment_alias"?: string | null,"payment_holder"?: string | null,"slug"?: string,"target_date"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "events_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"items": {
+                  Row: {
+                    "approval": Database["public"]['Enums']["item_approval"],"created_at": string,"created_by": string,"description": string | null,"event_id": string,"id": string,"link": string | null,"name": string,"photo_path": string | null,"price_estimate": number | null,"priority": Database["public"]['Enums']["item_priority"],"purchase": Database["public"]['Enums']["item_purchase"],"room": Database["public"]['Enums']["item_room"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approval"?: Database["public"]['Enums']["item_approval"],"created_at"?: string,"created_by"?: string,"description"?: string | null,"event_id": string,"id"?: string,"link"?: string | null,"name": string,"photo_path"?: string | null,"price_estimate"?: number | null,"priority"?: Database["public"]['Enums']["item_priority"],"purchase"?: Database["public"]['Enums']["item_purchase"],"room"?: Database["public"]['Enums']["item_room"]
+                  }
+                  Update: {
+                    "approval"?: Database["public"]['Enums']["item_approval"],"created_at"?: string,"created_by"?: string,"description"?: string | null,"event_id"?: string,"id"?: string,"link"?: string | null,"name"?: string,"photo_path"?: string | null,"price_estimate"?: number | null,"priority"?: Database["public"]['Enums']["item_priority"],"purchase"?: Database["public"]['Enums']["item_purchase"],"room"?: Database["public"]['Enums']["item_room"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "items_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "items_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pool_allocations": {
+                  Row: {
+                    "amount": number,"created_at": string,"created_by": string,"event_id": string,"id": string,"item_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount": number,"created_at"?: string,"created_by": string,"event_id": string,"id"?: string,"item_id": string
+                  }
+                  Update: {
+                    "amount"?: number,"created_at"?: string,"created_by"?: string,"event_id"?: string,"id"?: string,"item_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pool_allocations_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pool_allocations_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pool_allocations_item_id_event_id_fkey"
+      columns: ["item_id","event_id"]
+isOneToOne: false
+      referencedRelation: "items"
+      referencedColumns: ["id","event_id"]
+    }
+                  ]
+                },"profiles": {
+                  Row: {
+                    "avatar_url": string | null,"created_at": string,"full_name": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "avatar_url"?: string | null,"created_at"?: string,"full_name"?: string,"id": string
+                  }
+                  Update: {
+                    "avatar_url"?: string | null,"created_at"?: string,"full_name"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"work_stages": {
+                  Row: {
+                    "event_id": string,"id": string,"name": string,"position": number,"status": Database["public"]['Enums']["stage_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "event_id": string,"id"?: string,"name": string,"position"?: number,"status"?: Database["public"]['Enums']["stage_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "event_id"?: string,"id"?: string,"name"?: string,"position"?: number,"status"?: Database["public"]['Enums']["stage_status"],"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_stages_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"work_updates": {
+                  Row: {
+                    "body": string,"created_at": string,"created_by": string,"event_id": string,"id": string,"photo_path": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"created_at"?: string,"created_by"?: string,"event_id": string,"id"?: string,"photo_path"?: string | null
+                  }
+                  Update: {
+                    "body"?: string,"created_at"?: string,"created_by"?: string,"event_id"?: string,"id"?: string,"photo_path"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "work_updates_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "work_updates_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
+          }
+          Views: {
+            [_ in never]: never
+          }
+          Functions: {
+            "allocate_pool":
+{ Args: { "p_amount": number,"p_item_id": string }; Returns: string
+                           },
+"cancel_contribution":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"claim_gift":
+{ Args: { "p_item_id": string,"p_note"?: string }; Returns: string
+                           },
+"confirm_contribution":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"create_event":
+{ Args: { "p_family_name": string,"p_family_slug": string,"p_is_surprise"?: boolean,"p_name": string,"p_payment_alias"?: string,"p_payment_holder"?: string,"p_slug": string,"p_target_date"?: string }; Returns: string
+                           },
+"declare_money":
+{ Args: { "p_amount": number,"p_event_id": string,"p_item_id"?: string,"p_note"?: string }; Returns: string
+                           },
+"delete_item":
+{ Args: { "p_item_id": string }; Returns: undefined
+                           },
+"get_event_board":
+{ Args: { "p_event_id": string }; Returns: Json
+                           },
+"join_event":
+{ Args: { "p_code": string,"p_family_slug": string,"p_slug": string }; Returns: string
+                           },
+"remove_allocation":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"remove_member":
+{ Args: { "p_event_id": string,"p_user_id": string }; Returns: undefined
+                           },
+"rotate_invite":
+{ Args: { "p_event_id": string }; Returns: string
+                           },
+"set_member_role":
+{ Args: { "p_event_id": string,"p_role": Database["public"]['Enums']["member_role"],"p_user_id": string }; Returns: undefined
+                           }
+          }
+          Enums: {
+            "contribution_kind": "gift"|"money","contribution_status": "reserved"|"declared"|"confirmed"|"cancelled","item_approval": "suggested"|"published"|"rejected","item_priority": "essential"|"later","item_purchase": "pending"|"bought"|"delivered","item_room": "cocina"|"living"|"comedor"|"dormitorio"|"bano"|"lavadero"|"general","member_role": "admin"|"member","stage_status": "pending"|"in_progress"|"done"
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+  ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never
+> = DefaultSchemaTableNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+  ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never
+> = DefaultSchemaEnumNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+  ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+  : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never
+> = PublicCompositeTypeNameOrOptions extends { schema: keyof DatabaseWithoutInternals }
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+  ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+  : never
+
+export const Constants = {
+  "public": {
+          Enums: {
+            "contribution_kind": ["gift", "money"],"contribution_status": ["reserved", "declared", "confirmed", "cancelled"],"item_approval": ["suggested", "published", "rejected"],"item_priority": ["essential", "later"],"item_purchase": ["pending", "bought", "delivered"],"item_room": ["cocina", "living", "comedor", "dormitorio", "bano", "lavadero", "general"],"member_role": ["admin", "member"],"stage_status": ["pending", "in_progress", "done"]
+          }
+        }
+} as const

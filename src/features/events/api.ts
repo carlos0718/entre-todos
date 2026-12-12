@@ -1,0 +1,97 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { Board } from '@/lib/progress'
+import { supabase, type EventRow } from '@/lib/supabase'
+import { useToast } from '@/ui/Toast'
+
+/** Devuelve los datos o lanza el error, para que lo maneje TanStack Query. */
+export async function unwrap<T>(query: PromiseLike<{ data: T; error: { message: string } | null }>): Promise<NonNullable<T>> {
+  const { data, error } = await query
+  if (error) throw error
+  return data as NonNullable<T>
+}
+
+export const useMyEvents = () =>
+  useQuery({ queryKey: ['my-events'], queryFn: () => unwrap(supabase.from('events').select('*').order('created_at', { ascending: false })) })
+
+export interface OpenEvent { event: EventRow; isAdmin: boolean }
+
+/** Abre un evento por su link. Con clave, primero suma a la persona. Devuelve null si no tiene acceso. */
+export function useOpenEvent(slug: string, family: string, code: string | null, userId: string) {
+  return useQuery({
+    queryKey: ['open-event', slug, family, code, userId],
+    queryFn: async (): Promise<OpenEvent | null> => {
+      if (code) await unwrap(supabase.rpc('join_event', { p_slug: slug, p_family_slug: family, p_code: code }))
+      const { data, error } = await supabase
+        .from('events').select('*, event_members(role)').eq('slug', slug).eq('family_slug', family).eq('event_members.user_id', userId).maybeSingle()
+      if (error) throw error
+      if (!data) return null
+      const { event_members: membership, ...event } = data
+      return { event, isAdmin: membership[0]?.role === 'admin' }
+    },
+  })
+}
+
+// Todo lo que cuelga de un evento usa la clave ['event', id, …]: después de cada acción se refresca junto
+const key = (eventId: string, ...rest: string[]) => ['event', eventId, ...rest]
+
+export const useItems = (eventId: string) =>
+  useQuery({ queryKey: key(eventId, 'items'), queryFn: () => unwrap(supabase.from('items').select('*').eq('event_id', eventId).order('priority').order('room').order('created_at').order('name')) })
+
+export const useBoard = (eventId: string) =>
+  useQuery({ queryKey: key(eventId, 'board'), queryFn: async () => (await unwrap(supabase.rpc('get_event_board', { p_event_id: eventId }))) as unknown as Board })
+
+export const useStages = (eventId: string) =>
+  useQuery({ queryKey: key(eventId, 'stages'), queryFn: () => unwrap(supabase.from('work_stages').select('*').eq('event_id', eventId).order('position').order('updated_at')) })
+
+export const useWorkUpdates = (eventId: string) =>
+  useQuery({
+    queryKey: key(eventId, 'updates'),
+    queryFn: () => unwrap(supabase.from('work_updates').select('*, author:profiles(full_name)').eq('event_id', eventId).order('created_at', { ascending: false })),
+  })
+
+export const useMembers = (eventId: string) =>
+  useQuery({
+    queryKey: key(eventId, 'members'),
+    queryFn: () => unwrap(supabase.from('event_members').select('role, joined_at, profile:profiles(id, full_name, avatar_url)').eq('event_id', eventId).order('joined_at')),
+  })
+
+export const useMyContributions = (eventId: string, userId: string) =>
+  useQuery({
+    queryKey: key(eventId, 'mine', userId),
+    queryFn: () => unwrap(supabase.from('contributions').select('*').eq('event_id', eventId).eq('user_id', userId).neq('status', 'cancelled').order('created_at', { ascending: false })),
+  })
+
+/** Solo para admins: la base devuelve los aportes de todos únicamente a quien organiza. */
+export const useAllContributions = (eventId: string, enabled = true) =>
+  useQuery({
+    queryKey: key(eventId, 'all-contributions'),
+    enabled,
+    queryFn: () =>
+      unwrap(supabase.from('contributions').select('*, person:profiles!contributions_user_id_fkey(full_name, avatar_url)').eq('event_id', eventId).neq('status', 'cancelled').order('created_at', { ascending: false })),
+  })
+
+export const useAllocations = (eventId: string) =>
+  useQuery({ queryKey: key(eventId, 'allocations'), queryFn: () => unwrap(supabase.from('pool_allocations').select('*').eq('event_id', eventId).order('created_at')) })
+
+export const useInviteCode = (eventId: string) =>
+  useQuery({ queryKey: key(eventId, 'invite'), queryFn: async () => (await unwrap(supabase.from('event_secrets').select('invite_code').eq('event_id', eventId).single())).invite_code })
+
+/** Acción sobre un evento: al terminar refresca sus datos (también si falló, porque quizás otro se adelantó). */
+export function useAction<Input = void, Output = unknown>(
+  eventId: string,
+  run: (input: Input) => Promise<Output>,
+  options: { done?: string; silent?: boolean } = {},
+) {
+  const queryClient = useQueryClient()
+  const { say, fail } = useToast()
+  return useMutation({
+    mutationFn: run,
+    onSuccess: () => { if (options.done) say(options.done) },
+    onError: (error) => { if (!options.silent) fail(error) },
+    onSettled: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: key(eventId) }),
+      queryClient.invalidateQueries({ queryKey: ['open-event'] }),
+      queryClient.invalidateQueries({ queryKey: ['my-events'] }),
+    ]),
+  })
+}
