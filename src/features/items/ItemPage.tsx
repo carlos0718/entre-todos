@@ -5,24 +5,27 @@ import { AdminItemTools } from '@/features/admin/AdminItemTools'
 import { GiftSheet } from '@/features/contributions/GiftSheet'
 import { MoneySheet } from '@/features/contributions/MoneySheet'
 import { useBoard, useItems } from '@/features/events/api'
-import { useEvent } from '@/features/events/EventLayout'
-import { formatMoney } from '@/lib/format'
-import { ROOMS } from '@/lib/labels'
-import { usePhotoUrl } from '@/lib/photos'
-import { EMPTY_BOARD, itemProgress } from '@/lib/progress'
+import { useEvent, useMoney } from '@/features/events/EventLayout'
+import { roomName } from '@/lib/labels'
+import { useItemPhoto } from '@/lib/photos'
+import { EMPTY_BOARD, isCovered, itemProgress } from '@/lib/progress'
+import { useTheme } from '@/lib/themes'
 import { Meter, Notice } from '@/ui/Tile'
 import { Button, ButtonLink } from '@/ui/controls'
 import { Avatar, LoadError, Loading } from '@/ui/misc'
-import { collaborateText, statusText } from './ItemRow'
+import { collaborateText, CoveredTag, statusText } from './ItemRow'
 
 export function ItemPage() {
+  const money = useMoney()
+  const theme = useTheme()
   const { event, base, isAdmin } = useEvent()
   const { itemId } = useParams()
   const items = useItems(event.id)
   const boards = useBoard(event.id)
   const [open, setOpen] = useState<'gift' | 'money' | null>(null)
   const item = items.data?.find((i) => i.id === itemId)
-  const photo = usePhotoUrl(item?.photo_path ?? null)
+  const photo = useItemPhoto(item)
+  const [broken, setBroken] = useState<string>()
   if (items.error || boards.error) return <LoadError onRetry={() => { items.refetch(); boards.refetch() }} />
   if (!items.data || !boards.data) return <Loading />
   if (!item) {
@@ -38,24 +41,25 @@ export function ItemPage() {
 
   return (
     <>
-      <Link to={`${base}/lista`} className="-ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 font-semibold text-bottle"><ArrowLeft size={20} aria-hidden="true" />La lista</Link>
-      {photo && <img src={photo} alt={item.name} className="mt-2 max-h-96 w-full rounded-lg bg-white object-contain" />}
+      <Link to={`${base}/lista`} className="-ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 font-semibold text-brand"><ArrowLeft size={20} aria-hidden="true" />La lista</Link>
+      {photo && photo !== broken && <img src={photo} alt={item.name} referrerPolicy="no-referrer" onError={() => setBroken(photo)} className="mt-2 max-h-96 w-full rounded-lg bg-white object-contain" />}
       <h1 className="mt-4 text-4xl">{item.name}</h1>
-      <p className="mt-1 text-soft">{ROOMS[item.room]}. {item.priority === 'essential' ? 'Hace falta para mudarse' : 'Puede esperar'}.</p>
+      <p className="mt-1 text-soft">{roomName(item.room, theme)}. {item.priority === 'essential' ? theme.essentialNeed : 'Puede esperar'}.</p>
       {item.description && <p className="mt-4 text-lg whitespace-pre-line">{item.description}</p>}
       {item.link && (
-        <a href={item.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-bottle underline underline-offset-4">Ver dónde comprarlo<ExternalLink size={18} aria-hidden="true" /></a>
+        <a href={item.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-brand underline underline-offset-4">Ver dónde comprarlo<ExternalLink size={18} aria-hidden="true" /></a>
       )}
 
       {!published ? (
         <div className="mt-6"><Notice>{item.approval === 'suggested' ? 'Es una sugerencia. Falta que quien organiza la apruebe.' : 'Esta sugerencia no se sumó a la lista.'}</Notice></div>
       ) : (
-        <div className="mt-6 rounded-lg border-2 border-grout bg-white p-4">
-          <p className="font-display text-2xl font-bold">{statusText({ item, board, progress })}</p>
+        <div className="mt-6 rounded-lg border-2 border-line bg-white p-4">
+          {isCovered(progress) && <CoveredTag className="mb-2" />}
+          <p className="font-display text-2xl font-bold">{statusText({ item, board, progress }, money, theme)}</p>
           {item.price_estimate !== null && progress.collected > 0 && (
             <div className="mt-3">
               <Meter fill={Math.min(1, progress.collected / item.price_estimate)} label="Plata reunida" />
-              <p className="mt-2 text-soft">Juntamos {formatMoney(progress.collected)} de {formatMoney(item.price_estimate)}{board.declared > 0 && ` (${formatMoney(board.declared)} por confirmar)`}{board.fromPool > 0 && `. Del pozo común: ${formatMoney(board.fromPool)}`}</p>
+              <p className="mt-2 text-soft">Juntamos {money.format(progress.collected)} de {money.format(item.price_estimate)}{board.declared > 0 && ` (${money.format(board.declared)} por confirmar)`}{board.fromPool > 0 && `. Del pozo común: ${money.format(board.fromPool)}`}</p>
             </div>
           )}
           {people.length > 0 && (

@@ -16,17 +16,17 @@ export function PeoplePage() {
   return (
     <>
       <InvitePanel canRotate />
-      <ul className="mt-8 divide-y-2 divide-grout border-y-2 border-grout">
+      <ul className="mt-8 divide-y-2 divide-line border-y-2 border-line">
         {members.data.map(({ role, profile }) => (
           <li key={profile.id} className="py-4">
             <div className="flex items-center gap-3">
               <Avatar name={profile.full_name} url={profile.avatar_url} className="size-11" />
-              <div><p className="font-semibold">{profile.full_name}{profile.id === userId && ' (vos)'}</p><p className="text-soft">{role === 'admin' ? 'Organiza' : 'Colabora'}</p></div>
+              <div><p className="font-semibold">{profile.full_name}{profile.id === userId && ' (tú)'}</p><p className="text-soft">{role === 'admin' ? 'Organiza' : 'Colabora'}</p></div>
             </div>
             {profile.id !== userId && (
               <div className="mt-3 flex flex-wrap gap-2">
                 <Button variant="secondary" busy={setRole.isPending} onClick={() => setRole.mutate({ id: profile.id, role: role === 'admin' ? 'member' : 'admin' })}>{role === 'admin' ? 'Que ya no organice' : 'Que también organice'}</Button>
-                <ConfirmButton busy={remove.isPending} onConfirm={() => remove.mutate(profile.id)} question={`${profile.full_name} deja de ver el evento y se liberan los regalos que reservó. Si no querés que vuelva a entrar, renová también el link.`}>Sacar</ConfirmButton>
+                <ConfirmButton busy={remove.isPending} onConfirm={() => remove.mutate(profile.id)} question={`${profile.full_name} deja de ver el evento y se liberan los regalos que reservó. Si no quieres que vuelva a entrar, renueva también el link.`}>Quitar</ConfirmButton>
               </div>
             )}
           </li>

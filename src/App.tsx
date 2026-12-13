@@ -2,6 +2,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { AdminItemsPage } from '@/features/admin/AdminItemsPage'
 import { AdminLayout } from '@/features/admin/AdminLayout'
 import { EventSettingsPage } from '@/features/admin/EventSettingsPage'
+import { PageEditor } from '@/features/admin/PageEditor'
 import { PendingPage } from '@/features/admin/PendingPage'
 import { PeoplePage } from '@/features/admin/PeoplePage'
 import { AuthCallback } from '@/features/auth/AuthCallback'
@@ -45,6 +46,7 @@ export function App() {
           <Route path="organizar" element={<AdminLayout />}>
             <Route index element={<PendingPage />} />
             <Route path="productos" element={<AdminItemsPage />} />
+            <Route path="pagina" element={<PageEditor />} />
             <Route path="personas" element={<PeoplePage />} />
             <Route path="evento" element={<EventSettingsPage />} />
           </Route>

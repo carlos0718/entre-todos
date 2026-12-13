@@ -4,5 +4,6 @@ dist/
 .env.*
 !.env.example
 .DS_Store
-.vercel
+supabase/.temp
+respaldo*.sql
 *.local

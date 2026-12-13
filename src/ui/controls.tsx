@@ -2,11 +2,11 @@ import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactN
 import { Link, type LinkProps } from 'react-router-dom'
 
 const VARIANTS = {
-  primary: 'bg-bottle text-white hover:bg-bottle-dark',
-  secondary: 'bg-white text-bottle border-2 border-bottle hover:bg-mist',
-  accent: 'bg-mustard text-ink hover:brightness-95',
-  quiet: 'text-bottle underline underline-offset-4 hover:bg-mist',
-  danger: 'bg-white text-brick border-2 border-brick hover:bg-brick-light',
+  primary: 'bg-brand text-white hover:bg-brand-dark',
+  secondary: 'bg-white text-brand border-2 border-brand hover:bg-tint',
+  accent: 'bg-accent text-ink hover:brightness-95',
+  quiet: 'text-brand underline underline-offset-4 hover:bg-tint',
+  danger: 'bg-white text-alert border-2 border-alert hover:bg-alert-light',
 }
 type Variant = keyof typeof VARIANTS
 
@@ -24,7 +24,7 @@ export function ButtonLink({ variant = 'primary', className, ...props }: LinkPro
 }
 
 const inputClass =
-  'w-full min-h-12 rounded-lg border-2 border-grout bg-white px-3.5 py-2.5 text-ink placeholder:text-soft/70 focus:border-bottle focus:outline-none aria-invalid:border-brick'
+  'w-full min-h-12 rounded-lg border-2 border-line bg-white px-3.5 py-2.5 text-ink placeholder:text-soft/70 focus:border-brand focus:outline-none aria-invalid:border-alert'
 
 interface FieldProps { label: string; hint?: ReactNode; error?: string }
 
@@ -35,7 +35,7 @@ function Field({ label, hint, error, children }: FieldProps & { children: (ids: 
     <div>
       <label htmlFor={id} className="mb-1.5 block font-semibold">{label}</label>
       {children({ id, 'aria-invalid': error ? true : undefined, 'aria-describedby': note ? `${id}-note` : undefined })}
-      {note && <p id={`${id}-note`} role={error ? 'alert' : undefined} className={`mt-1.5 text-sm ${error ? 'font-semibold text-brick' : 'text-soft'}`}>{note}</p>}
+      {note && <p id={`${id}-note`} role={error ? 'alert' : undefined} className={`mt-1.5 text-sm ${error ? 'font-semibold text-alert' : 'text-soft'}`}>{note}</p>}
     </div>
   )
 }
@@ -55,7 +55,7 @@ export function SelectField({ label, hint, error, ...props }: FieldProps & Selec
 export function Checkbox({ label, hint, ...props }: { label: string; hint?: string } & InputHTMLAttributes<HTMLInputElement> & { ref?: React.Ref<HTMLInputElement> }) {
   return (
     <label className="flex items-start gap-3">
-      <input type="checkbox" className="mt-1 size-5 shrink-0 accent-bottle" {...props} />
+      <input type="checkbox" className="mt-1 size-5 shrink-0 accent-brand" {...props} />
       <span><span className="font-semibold">{label}</span>{hint && <span className="block text-sm text-soft">{hint}</span>}</span>
     </label>
   )
@@ -67,7 +67,7 @@ export function Chips<T extends string>({ label, options, value, onChange }: { l
     <div role="group" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
       {options.map((option) => (
         <button key={option.value} type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}
-          className="min-h-11 shrink-0 rounded-lg border-2 border-grout bg-white px-4 text-soft aria-pressed:border-bottle aria-pressed:bg-bottle aria-pressed:font-semibold aria-pressed:text-white">
+          className="min-h-11 shrink-0 rounded-lg border-2 border-line bg-white px-4 text-soft aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:font-semibold aria-pressed:text-white">
           {option.label}
         </button>
       ))}

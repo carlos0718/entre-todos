@@ -10,8 +10,14 @@ export async function unwrap<T>(query: PromiseLike<{ data: T; error: { message: 
   return data as NonNullable<T>
 }
 
-export const useMyEvents = () =>
-  useQuery({ queryKey: ['my-events'], queryFn: () => unwrap(supabase.from('events').select('*').order('created_at', { ascending: false })) })
+export const useMyEvents = (userId: string) =>
+  useQuery({
+    queryKey: ['my-events', userId],
+    queryFn: async () => {
+      const events = await unwrap(supabase.from('events').select('*, event_members(role)').eq('event_members.user_id', userId).order('created_at', { ascending: false }))
+      return events.map(({ event_members: membership, ...event }) => ({ ...event, isAdmin: membership[0]?.role === 'admin' }))
+    },
+  })
 
 export interface OpenEvent { event: EventRow; isAdmin: boolean }
 
@@ -48,6 +54,9 @@ export const useWorkUpdates = (eventId: string) =>
     queryKey: key(eventId, 'updates'),
     queryFn: () => unwrap(supabase.from('work_updates').select('*, author:profiles(full_name)').eq('event_id', eventId).order('created_at', { ascending: false })),
   })
+
+export const useGallery = (eventId: string) =>
+  useQuery({ queryKey: key(eventId, 'gallery'), queryFn: () => unwrap(supabase.from('event_media').select('*').eq('event_id', eventId).order('created_at')) })
 
 export const useMembers = (eventId: string) =>
   useQuery({

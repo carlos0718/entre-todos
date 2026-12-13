@@ -24,7 +24,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div aria-live="polite">
         {message && (
           <div ref={ref} key={message.key} popover="manual"
-            className={`fixed inset-x-4 top-4 bottom-auto mx-auto w-auto max-w-md rounded-lg px-4 py-3 font-semibold text-white shadow-lg ${message.bad ? 'bg-brick' : 'bg-bottle-dark'}`}>
+            className={`fixed inset-x-4 top-4 bottom-auto mx-auto w-auto max-w-md rounded-lg px-4 py-3 font-semibold text-white shadow-lg ${message.bad ? 'bg-alert' : 'bg-brand-dark'}`}>
             {message.text}
           </div>
         )}

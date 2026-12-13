@@ -22,19 +22,22 @@ export type ItemState = 'open' | 'partial' | 'funded' | 'gifted' | 'bought' | 'd
 
 export interface ItemProgress {
   state: ItemState
-  /** De 0 a 1: cuánto de la baldosa está pintada. */
+  /** De 0 a 1: cuánto de la loseta está pintada. */
   fill: number
   collected: number
   /** null cuando el producto todavía no tiene precio. */
   remaining: number | null
 }
 
+// Sumar decimales en JavaScript deja restos (0.1 + 0.2): se redondea al centavo
+const cents = (amount: number) => Math.round(amount * 100) / 100
+
 type ItemForProgress = Pick<Item, 'price_estimate' | 'purchase'>
 
 export function itemProgress(item: ItemForProgress, board: ItemBoard = EMPTY_BOARD): ItemProgress {
-  const collected = board.confirmed + board.declared + board.fromPool
+  const collected = cents(board.confirmed + board.declared + board.fromPool)
   const price = item.price_estimate
-  const remaining = price === null ? null : Math.max(0, price - collected)
+  const remaining = price === null ? null : Math.max(0, cents(price - collected))
   const result = (state: ItemState, fill: number) => ({ state, fill, collected, remaining })
 
   if (item.purchase !== 'pending') return result(item.purchase, 1)
@@ -50,5 +53,5 @@ export const isCovered = (progress: ItemProgress) => progress.fill === 1
 /** Reparte un aporte: lo que entra en el producto y lo que sobra, que se sugiere mandar al pozo. */
 export function splitAmount(amount: number, remaining: number) {
   const toItem = Math.min(amount, remaining)
-  return { toItem, toPool: amount - toItem }
+  return { toItem, toPool: cents(amount - toItem) }
 }

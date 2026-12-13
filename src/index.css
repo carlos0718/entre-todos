@@ -2,6 +2,12 @@
 @import '@fontsource-variable/bricolage-grotesque';
 @import '@fontsource-variable/atkinson-hyperlegible-next';
 
+/* Tipografías de las plantillas: el navegador baja solo la que se usa */
+@import '@fontsource/young-serif/400.css';
+@import '@fontsource-variable/fredoka';
+@import '@fontsource-variable/shantell-sans';
+@import '@fontsource-variable/fraunces';
+
 /* Atkinson dibuja el cero tachado, que en los montos se puede leer como un ocho: los números salen de la otra tipografía */
 @font-face {
   font-family: 'Digits';
@@ -11,36 +17,85 @@
   unicode-range: U+30-39;
 }
 
-/* Colores de baldosa calcárea: porcelana, verde botella, mostaza y ladrillo */
+/* Plantilla «Casa nueva», la de siempre. Colores de baldosa calcárea: porcelana, verde botella, mostaza y ladrillo */
 @theme {
   --font-sans: 'Digits', 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
-  --color-porcelain: #f3f6f4;
-  --color-grout: #d3ddd8;
+  --color-paper: #f3f6f4;
+  --color-line: #d3ddd8;
   --color-ink: #16302c;
   --color-soft: #4f6661;
-  --color-bottle: #17564f;
-  --color-bottle-dark: #0f3f3a;
-  --color-mist: #e2ede9;
-  --color-mustard: #f0b63a;
-  --color-mustard-light: #fdf1d3;
-  --color-brick: #b23f2a;
-  --color-brick-light: #fbe9e4;
+  --color-brand: #17564f;
+  --color-brand-dark: #0f3f3a;
+  --color-tint: #e2ede9;
+  --color-accent: #f0b63a;
+  --color-accent-light: #fdf1d3;
+  --color-alert: #b23f2a;
+  --color-alert-light: #fbe9e4;
+}
+
+/* Las demás plantillas (src/lib/themes.ts). Se pueden anidar: el editor muestra todas a la vez. */
+:root, [data-theme='casa'] {
+  --font-display: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --font-weight-bold: 700;
+  --color-paper: #f3f6f4; --color-line: #d3ddd8; --color-ink: #16302c; --color-soft: #4f6661;
+  --color-brand: #17564f; --color-brand-dark: #0f3f3a; --color-tint: #e2ede9; --color-accent: #f0b63a; --color-accent-light: #fdf1d3;
+  --tile-1: #17564f; --tile-2: #b23f2a; --tile-3: #f0b63a; --tile-4: #8fb9b8;
+}
+[data-theme='navidad'] {
+  --font-display: 'Young Serif', Georgia, serif;
+  --font-weight-bold: 400;
+  --color-paper: #f5f6fa; --color-line: #d7dbe8; --color-ink: #1b2145; --color-soft: #555b7c;
+  --color-brand: #252c63; --color-brand-dark: #191e48; --color-tint: #e5e8f5; --color-accent: #f2c14b; --color-accent-light: #fdf2d2;
+  --tile-1: #252c63; --tile-2: #a3223a; --tile-3: #f2c14b; --tile-4: #2f6b52;
+}
+[data-theme='bebe'] {
+  --font-display: 'Fredoka Variable', system-ui, sans-serif;
+  --font-weight-bold: 600;
+  --color-paper: #f4f8fb; --color-line: #d2dfe9; --color-ink: #20364a; --color-soft: #50677b;
+  --color-brand: #2c6391; --color-brand-dark: #1f4a6f; --color-tint: #e0edf6; --color-accent: #ffc27a; --color-accent-light: #fff0dd;
+  --tile-1: #6fa8cf; --tile-2: #f29b8f; --tile-3: #ffd98a; --tile-4: #8cc7a7;
+}
+[data-theme='cumple'] {
+  --font-display: 'Shantell Sans Variable', system-ui, sans-serif;
+  --font-weight-bold: 800;
+  --color-paper: #fbf6fb; --color-line: #e6d6e6; --color-ink: #3a1238; --color-soft: #70506e;
+  --color-brand: #a0186c; --color-brand-dark: #7a0f51; --color-tint: #f6e3f0; --color-accent: #ffc830; --color-accent-light: #fff3cd;
+  --tile-1: #c2257f; --tile-2: #f26a2e; --tile-3: #ffc830; --tile-4: #14a098;
+}
+[data-theme='casamiento'] {
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-weight-bold: 600;
+  --color-paper: #f6f7f3; --color-line: #d9ddd0; --color-ink: #2f2433; --color-soft: #635a66;
+  --color-brand: #5b3a5f; --color-brand-dark: #432a46; --color-tint: #ebe6ec; --color-accent: #e9b9c0; --color-accent-light: #fbecee;
+  --tile-1: #5b3a5f; --tile-2: #8a9c78; --tile-3: #f0c4ca; --tile-4: #c9d3b8;
 }
 
 @layer base {
   html { font-size: 112.5%; color-scheme: light; }
-  body { background: var(--color-porcelain); color: var(--color-ink); font-family: var(--font-sans); line-height: 1.5; }
-  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
+  body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); line-height: 1.5; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: var(--font-weight-bold); line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
+  /* Algunas tipografías dibujan los números como minúsculas, y el cero se confunde con una «o» */
+  h1, h2, h3, .font-display { font-variant-numeric: lining-nums; }
   button, summary, select, label:has(input[type='checkbox'], input[type='file']) { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 3px solid var(--color-mustard); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 }
+
+/* Adornos de los bordes en pantallas anchas (ui/Decor.tsx): llenan lo que deja libre la columna y se desvanecen antes de tocarla */
+.decor-wide { width: calc((100% - 48rem) / 2); mask-image: linear-gradient(to left, transparent, #000 2.5rem); }
+.rain-piece { opacity: 0; }
 
 dialog::backdrop { background: rgb(15 40 36 / 0.55); }
 
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] { animation: sheet-in 0.22s ease-out; }
   .tile-paint { transition: clip-path 0.6s ease-out; }
+  .rain-piece { animation: rain 4s linear both; }
+  @keyframes rain {
+    0% { transform: none; opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translate3d(var(--drift), calc(100dvh + 3rem), 0) rotate(var(--spin)); opacity: 0; }
+  }
   @keyframes sheet-in { from { transform: translateY(1.5rem); opacity: 0; } }
 }

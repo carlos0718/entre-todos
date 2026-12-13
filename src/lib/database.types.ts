@@ -43,6 +43,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"event_media": {
+                  Row: {
+                    "caption": string | null,"created_at": string,"created_by": string,"event_id": string,"id": string,"photo_path": string | null,"video_path": string | null,"youtube_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "caption"?: string | null,"created_at"?: string,"created_by"?: string,"event_id": string,"id"?: string,"photo_path"?: string | null,"video_path"?: string | null,"youtube_id"?: string | null
+                  }
+                  Update: {
+                    "caption"?: string | null,"created_at"?: string,"created_by"?: string,"event_id"?: string,"id"?: string,"photo_path"?: string | null,"video_path"?: string | null,"youtube_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "event_media_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "event_media_event_id_fkey"
+      columns: ["event_id"]
+isOneToOne: false
+      referencedRelation: "events"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"event_members": {
                   Row: {
                     "event_id": string,"joined_at": string,"role": Database["public"]['Enums']["member_role"],"user_id": string
@@ -91,17 +117,23 @@ isOneToOne: true
                   ]
                 },"events": {
                   Row: {
-                    "created_at": string,"created_by": string,"description": string | null,"family_name": string,"family_slug": string,"id": string,"is_surprise": boolean,"name": string,"payment_alias": string | null,"payment_holder": string | null,"slug": string,"target_date": string | null
+                    "cover_id": string | null,"created_at": string,"created_by": string,"currency": string,"description": string | null,"family_name": string,"family_slug": string,"id": string,"is_surprise": boolean,"name": string,"payment_alias": string | null,"payment_holder": string | null,"sections": (string)[],"show_cover": boolean,"show_decor": boolean,"slug": string,"story_title": string | null,"target_date": string | null,"theme": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"created_by": string,"description"?: string | null,"family_name": string,"family_slug": string,"id"?: string,"is_surprise"?: boolean,"name": string,"payment_alias"?: string | null,"payment_holder"?: string | null,"slug": string,"target_date"?: string | null
+                    "cover_id"?: string | null,"created_at"?: string,"created_by": string,"currency"?: string,"description"?: string | null,"family_name": string,"family_slug": string,"id"?: string,"is_surprise"?: boolean,"name": string,"payment_alias"?: string | null,"payment_holder"?: string | null,"sections"?: (string)[],"show_cover"?: boolean,"show_decor"?: boolean,"slug": string,"story_title"?: string | null,"target_date"?: string | null,"theme"?: string
                   }
                   Update: {
-                    "created_at"?: string,"created_by"?: string,"description"?: string | null,"family_name"?: string,"family_slug"?: string,"id"?: string,"is_surprise"?: boolean,"name"?: string,"payment_alias"?: string | null,"payment_holder"?: string | null,"slug"?: string,"target_date"?: string | null
+                    "cover_id"?: string | null,"created_at"?: string,"created_by"?: string,"currency"?: string,"description"?: string | null,"family_name"?: string,"family_slug"?: string,"id"?: string,"is_surprise"?: boolean,"name"?: string,"payment_alias"?: string | null,"payment_holder"?: string | null,"sections"?: (string)[],"show_cover"?: boolean,"show_decor"?: boolean,"slug"?: string,"story_title"?: string | null,"target_date"?: string | null,"theme"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "events_cover_fk"
+      columns: ["cover_id","id"]
+isOneToOne: false
+      referencedRelation: "event_media"
+      referencedColumns: ["id","event_id"]
+    },{
       foreignKeyName: "events_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
@@ -111,14 +143,14 @@ isOneToOne: false
                   ]
                 },"items": {
                   Row: {
-                    "approval": Database["public"]['Enums']["item_approval"],"created_at": string,"created_by": string,"description": string | null,"event_id": string,"id": string,"link": string | null,"name": string,"photo_path": string | null,"price_estimate": number | null,"priority": Database["public"]['Enums']["item_priority"],"purchase": Database["public"]['Enums']["item_purchase"],"room": Database["public"]['Enums']["item_room"]
+                    "approval": Database["public"]['Enums']["item_approval"],"created_at": string,"created_by": string,"description": string | null,"event_id": string,"icon": string | null,"id": string,"link": string | null,"name": string,"photo_path": string | null,"photo_url": string | null,"price_estimate": number | null,"priority": Database["public"]['Enums']["item_priority"],"purchase": Database["public"]['Enums']["item_purchase"],"room": Database["public"]['Enums']["item_room"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "approval"?: Database["public"]['Enums']["item_approval"],"created_at"?: string,"created_by"?: string,"description"?: string | null,"event_id": string,"id"?: string,"link"?: string | null,"name": string,"photo_path"?: string | null,"price_estimate"?: number | null,"priority"?: Database["public"]['Enums']["item_priority"],"purchase"?: Database["public"]['Enums']["item_purchase"],"room"?: Database["public"]['Enums']["item_room"]
+                    "approval"?: Database["public"]['Enums']["item_approval"],"created_at"?: string,"created_by"?: string,"description"?: string | null,"event_id": string,"icon"?: string | null,"id"?: string,"link"?: string | null,"name": string,"photo_path"?: string | null,"photo_url"?: string | null,"price_estimate"?: number | null,"priority"?: Database["public"]['Enums']["item_priority"],"purchase"?: Database["public"]['Enums']["item_purchase"],"room"?: Database["public"]['Enums']["item_room"]
                   }
                   Update: {
-                    "approval"?: Database["public"]['Enums']["item_approval"],"created_at"?: string,"created_by"?: string,"description"?: string | null,"event_id"?: string,"id"?: string,"link"?: string | null,"name"?: string,"photo_path"?: string | null,"price_estimate"?: number | null,"priority"?: Database["public"]['Enums']["item_priority"],"purchase"?: Database["public"]['Enums']["item_purchase"],"room"?: Database["public"]['Enums']["item_room"]
+                    "approval"?: Database["public"]['Enums']["item_approval"],"created_at"?: string,"created_by"?: string,"description"?: string | null,"event_id"?: string,"icon"?: string | null,"id"?: string,"link"?: string | null,"name"?: string,"photo_path"?: string | null,"photo_url"?: string | null,"price_estimate"?: number | null,"priority"?: Database["public"]['Enums']["item_priority"],"purchase"?: Database["public"]['Enums']["item_purchase"],"room"?: Database["public"]['Enums']["item_room"]
                   }
                   Relationships: [
                     {
@@ -203,14 +235,14 @@ isOneToOne: false
                   ]
                 },"work_updates": {
                   Row: {
-                    "body": string,"created_at": string,"created_by": string,"event_id": string,"id": string,"photo_path": string | null
+                    "body": string,"created_at": string,"created_by": string,"event_id": string,"id": string,"photo_path": string | null,"video_path": string | null,"youtube_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "body": string,"created_at"?: string,"created_by"?: string,"event_id": string,"id"?: string,"photo_path"?: string | null
+                    "body": string,"created_at"?: string,"created_by"?: string,"event_id": string,"id"?: string,"photo_path"?: string | null,"video_path"?: string | null,"youtube_id"?: string | null
                   }
                   Update: {
-                    "body"?: string,"created_at"?: string,"created_by"?: string,"event_id"?: string,"id"?: string,"photo_path"?: string | null
+                    "body"?: string,"created_at"?: string,"created_by"?: string,"event_id"?: string,"id"?: string,"photo_path"?: string | null,"video_path"?: string | null,"youtube_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -239,6 +271,9 @@ isOneToOne: false
 "cancel_contribution":
 { Args: { "p_id": string }; Returns: undefined
                            },
+"change_currency":
+{ Args: { "p_divide"?: boolean,"p_event_id": string,"p_from": string,"p_rate"?: number,"p_to": string }; Returns: undefined
+                           },
 "claim_gift":
 { Args: { "p_item_id": string,"p_note"?: string }; Returns: string
                            },
@@ -246,7 +281,7 @@ isOneToOne: false
 { Args: { "p_id": string }; Returns: undefined
                            },
 "create_event":
-{ Args: { "p_family_name": string,"p_family_slug": string,"p_is_surprise"?: boolean,"p_name": string,"p_payment_alias"?: string,"p_payment_holder"?: string,"p_slug": string,"p_target_date"?: string }; Returns: string
+{ Args: { "p_currency"?: string,"p_family_name": string,"p_family_slug": string,"p_is_surprise"?: boolean,"p_name": string,"p_payment_alias"?: string,"p_payment_holder"?: string,"p_slug": string,"p_target_date"?: string,"p_theme"?: string }; Returns: string
                            },
 "declare_money":
 { Args: { "p_amount": number,"p_event_id": string,"p_item_id"?: string,"p_note"?: string }; Returns: string
@@ -274,7 +309,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "contribution_kind": "gift"|"money","contribution_status": "reserved"|"declared"|"confirmed"|"cancelled","item_approval": "suggested"|"published"|"rejected","item_priority": "essential"|"later","item_purchase": "pending"|"bought"|"delivered","item_room": "cocina"|"living"|"comedor"|"dormitorio"|"bano"|"lavadero"|"general","member_role": "admin"|"member","stage_status": "pending"|"in_progress"|"done"
+            "contribution_kind": "gift"|"money","contribution_status": "reserved"|"declared"|"confirmed"|"cancelled","item_approval": "suggested"|"published"|"rejected","item_priority": "essential"|"later","item_purchase": "pending"|"bought"|"delivered","item_room": "cocina"|"living"|"comedor"|"dormitorio"|"bano"|"lavadero"|"general"|"ropa"|"paseo"|"comida"|"decoracion"|"musica"|"regalos"|"viaje","member_role": "admin"|"member","stage_status": "pending"|"in_progress"|"done"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -390,7 +425,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "contribution_kind": ["gift", "money"],"contribution_status": ["reserved", "declared", "confirmed", "cancelled"],"item_approval": ["suggested", "published", "rejected"],"item_priority": ["essential", "later"],"item_purchase": ["pending", "bought", "delivered"],"item_room": ["cocina", "living", "comedor", "dormitorio", "bano", "lavadero", "general"],"member_role": ["admin", "member"],"stage_status": ["pending", "in_progress", "done"]
+            "contribution_kind": ["gift", "money"],"contribution_status": ["reserved", "declared", "confirmed", "cancelled"],"item_approval": ["suggested", "published", "rejected"],"item_priority": ["essential", "later"],"item_purchase": ["pending", "bought", "delivered"],"item_room": ["cocina", "living", "comedor", "dormitorio", "bano", "lavadero", "general", "ropa", "paseo", "comida", "decoracion", "musica", "regalos", "viaje"],"member_role": ["admin", "member"],"stage_status": ["pending", "in_progress", "done"]
           }
         }
 } as const

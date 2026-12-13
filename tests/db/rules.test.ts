@@ -209,6 +209,156 @@ describe('pozo', () => {
   })
 })
 
+describe('moneda', () => {
+  test('cada evento tiene la suya, la cambia solo un admin y no acepta cualquiera', async () => {
+    const e = await newEvent(admin, { p_currency: 'PEN' })
+    await ok(join(ana, e))
+    const read = async () => (await ok<{ currency: string }>(ana.db.from('events').select('currency').eq('id', e.id).single())).currency
+    expect(await read()).toBe('PEN')
+    const change = (user: TestUser, p_to: string) => user.db.rpc('change_currency', { p_event_id: e.id, p_from: 'PEN', p_to })
+    expect(await fails(change(ana, 'USD'))).toBe('NOT_ALLOWED')
+    expect(await fails(change(otherAdmin, 'USD'))).toBe('NOT_ALLOWED')
+    expect(await fails(change(admin, 'XXX'))).toMatch(/events_currency_supported/)
+    // Solo por la función: escribir la columna directo no está permitido
+    expect(await fails(admin.db.from('events').update({ currency: 'USD' }).eq('id', e.id))).toMatch(/permission denied/)
+    await ok(change(admin, 'USD'))
+    expect(await read()).toBe('USD')
+  })
+
+  describe('al cambiarla', () => {
+    async function setup(currency: string, prices: (number | null)[]) {
+      // Cada persona puede crear hasta 10 eventos: uno nuevo por prueba
+      const owner = await newUser('Dueña')
+      const e = await newEvent(owner, { p_currency: currency })
+      await ok(join(ana, e))
+      const items: string[] = []
+      for (const price_estimate of prices) items.push(await newItem(owner, e.id, { price_estimate }))
+      const read = async () => {
+        const rows = await ok<{ id: string; price_estimate: number | null }[]>(owner.db.from('items').select('id, price_estimate').eq('event_id', e.id))
+        return items.map((id) => rows.find((row) => row.id === id)!.price_estimate)
+      }
+      const change = (values: Record<string, unknown>) => owner.db.rpc('change_currency', { p_event_id: e.id, p_from: currency, ...values })
+      return { owner, e, items, read, change }
+    }
+
+    test('convierte los precios y deja los aportes como estaban', async () => {
+      const { e, items, read, change } = await setup('ARS', [600000, 100000, 1, null])
+      await ok(money(ana, e.id, items[0], 150000))
+      await ok(money(ana, e.id, null, 5000))
+      const other = await newItem(otherAdmin, otherEvent.id, { price_estimate: 777 })
+      await ok(change({ p_to: 'PEN', p_rate: 412.5, p_divide: true }))
+      expect(await read()).toEqual([1454.55, 242.42, 0.01, null])
+      const after = await board(ana, e.id)
+      expect([after.items[items[0]].declared, after.pool.declared]).toEqual([150000, 5000])
+      expect(await ok(otherAdmin.db.from('items').select('price_estimate').eq('id', other).single())).toEqual({ price_estimate: 777 })
+    })
+
+    test('en monedas sin centavos redondea al entero', async () => {
+      const { read, change } = await setup('PEN', [25.5, 1.5, 0.01])
+      await ok(change({ p_to: 'ARS', p_rate: 1 }))
+      expect(await read()).toEqual([26, 2, 1])
+    })
+
+    test('sin tipo de cambio los precios conservan el número', async () => {
+      const { read, change } = await setup('ARS', [1500])
+      await ok(change({ p_to: 'PEN' }))
+      expect(await read()).toEqual([1500])
+    })
+
+    test('repetir el cambio no convierte dos veces', async () => {
+      const { read, change } = await setup('ARS', [600000])
+      const twice = await Promise.all([1, 2].map(() => change({ p_to: 'PEN', p_rate: 400, p_divide: true })))
+      expect(twice.map((r) => r.error?.message ?? 'ok').sort()).toEqual(['CURRENCY_ALREADY_CHANGED', 'ok'])
+      expect(await read()).toEqual([1500])
+    })
+
+    test('con un tipo de cambio imposible no cambia nada', async () => {
+      const { owner, e, read, change } = await setup('PEN', [400, 900000000])
+      expect(await fails(change({ p_to: 'ARS', p_rate: 0 }))).toBe('INVALID_RATE')
+      expect(await fails(change({ p_to: 'ARS', p_rate: -5 }))).toBe('INVALID_RATE')
+      expect(await fails(change({ p_to: 'ARS', p_rate: 'NaN' }))).toBe('INVALID_RATE')
+      expect(await fails(change({ p_to: 'ARS', p_rate: 2 }))).toBe('RATE_TOO_HIGH')
+      expect(await fails(change({ p_to: 'ARS', p_rate: 400 }))).toBe('RATE_TOO_HIGH')
+      expect(await read()).toEqual([400, 900000000])
+      expect(await ok(owner.db.from('events').select('currency').eq('id', e.id).single())).toEqual({ currency: 'PEN' })
+    })
+  })
+
+  test('los centavos se guardan y se suman exactos', async () => {
+    const e = await newEvent(admin, { p_currency: 'PEN' })
+    await ok(join(ana, e))
+    const item = await newItem(admin, e.id, { price_estimate: 0.3 })
+    await ok(money(ana, e.id, item, 0.1))
+    expect(await fails(money(ana, e.id, item, 0.21))).toBe('AMOUNT_EXCEEDS_REMAINING')
+    await ok(money(ana, e.id, item, 0.2))
+    expect((await board(ana, e.id)).items[item].declared).toBe(0.3)
+    expect(await fails(money(ana, e.id, null, 0.004))).toBe('INVALID_AMOUNT')
+  })
+})
+
+describe('dibujo de un producto', () => {
+  test('lo elige solo un admin y con una clave válida', async () => {
+    const item = await newItem(admin, event.id)
+    expect(await ok(ana.db.from('items').update({ icon: 'regalo' }).eq('id', item).select())).toEqual([])
+    expect(await fails(admin.db.from('items').update({ icon: '<svg>' }).eq('id', item))).toMatch(/items_icon_format/)
+    await ok(admin.db.from('items').update({ icon: 'cama-chica' }).eq('id', item).select())
+    expect(await ok(ana.db.from('items').select('icon').eq('id', item).single())).toEqual({ icon: 'cama-chica' })
+  })
+})
+
+test('la imagen por link tiene que ser https y no se junta con una foto subida', async () => {
+  const item = await newItem(admin, event.id, { photo_url: 'https://tienda.example/heladera.jpg' })
+  expect(await ok(ana.db.from('items').select('photo_url').eq('id', item).single())).toEqual({ photo_url: 'https://tienda.example/heladera.jpg' })
+  const set = (values: Record<string, unknown>) => admin.db.from('items').update(values).eq('id', item)
+  expect(await fails(set({ photo_url: 'http://tienda.example/a.jpg' }))).toMatch(/items_photo_url_https/)
+  expect(await fails(set({ photo_url: 'javascript:alert(1)' }))).toMatch(/items_photo_url_https/)
+  expect(await fails(set({ photo_path: `${event.id}/x.jpg` }))).toMatch(/items_one_photo/)
+  await ok(set({ photo_path: `${event.id}/x.jpg`, photo_url: null }).select())
+})
+
+describe('página', () => {
+  test('la plantilla y las secciones las cambia solo un admin, y con valores conocidos', async () => {
+    const e = await newEvent(admin, { p_theme: 'cumple' })
+    await ok(join(ana, e))
+    const stages = await ok<{ name: string }[]>(ana.db.from('work_stages').select('name').eq('event_id', e.id).order('position'))
+    expect(stages.map((s) => s.name)).toContain('Encargar la torta')
+    expect(await ok(ana.db.from('events').update({ theme: 'casa' }).eq('id', e.id).select())).toEqual([])
+    expect(await fails(admin.db.from('events').update({ theme: 'otra' }).eq('id', e.id))).toMatch(/events_theme_supported/)
+    expect(await fails(admin.db.from('events').update({ sections: ['items', 'otra'] }).eq('id', e.id))).toMatch(/events_sections_supported/)
+    expect(await ok(ana.db.from('events').update({ show_cover: false }).eq('id', e.id).select())).toEqual([])
+    await ok(admin.db.from('events').update({ theme: 'navidad', sections: ['works', 'done', 'items'], show_cover: false, show_decor: false }).eq('id', e.id).select())
+  })
+
+  test('la galería la ven los miembros y la arman los admins', async () => {
+    const row = { event_id: event.id, youtube_id: 'dQw4w9WgXcQ' }
+    expect(await fails(ana.db.from('event_media').insert(row))).toMatch(/row-level security/)
+    const { id } = await ok<{ id: string }>(admin.db.from('event_media').insert(row).select('id').single())
+    expect(await ok(ana.db.from('event_media').select('id').eq('id', id))).toHaveLength(1)
+    expect(await ok(outsider.db.from('event_media').select('id').eq('id', id))).toHaveLength(0)
+    expect(await ok(ana.db.from('event_media').delete().eq('id', id).select())).toEqual([])
+    expect(await fails(admin.db.from('event_media').insert({ event_id: event.id }))).toMatch(/event_media_not_empty/)
+    expect(await fails(admin.db.from('event_media').insert({ event_id: event.id, photo_path: `${crypto.randomUUID()}/x.jpg` }))).toMatch(/event_media_in_event/)
+  })
+
+  test('la portada es de la galería del mismo evento, y al borrarla el evento queda sin portada', async () => {
+    const other = await newEvent(admin)
+    const { id } = await ok<{ id: string }>(admin.db.from('event_media').insert({ event_id: other.id, youtube_id: 'dQw4w9WgXcQ' }).select('id').single())
+    expect(await fails(admin.db.from('events').update({ cover_id: id }).eq('id', event.id))).toMatch(/events_cover_fk/)
+    await ok(admin.db.from('events').update({ cover_id: id }).eq('id', other.id).select())
+    await ok(admin.db.from('event_media').delete().eq('id', id).select())
+    expect((await ok<{ cover_id: string | null }>(admin.db.from('events').select('cover_id').eq('id', other.id).single())).cover_id).toBeNull()
+  })
+
+  test('los videos los suben solo los admins y los ven solo los miembros', async () => {
+    const video = new Blob([new Uint8Array([0, 0, 0, 24])], { type: 'video/mp4' })
+    const path = `${event.id}/${crypto.randomUUID()}.mp4`
+    expect((await ana.db.storage.from('event-videos').upload(path, video)).error).not.toBeNull()
+    expect((await admin.db.storage.from('event-videos').upload(path, video)).error).toBeNull()
+    expect((await ana.db.storage.from('event-videos').createSignedUrl(path, 60)).error).toBeNull()
+    expect((await outsider.db.storage.from('event-videos').createSignedUrl(path, 60)).error).not.toBeNull()
+  })
+})
+
 describe('dos personas al mismo tiempo', () => {
   test('un solo "lo regalo yo" gana', async () => {
     for (let round = 0; round < 10; round++) {

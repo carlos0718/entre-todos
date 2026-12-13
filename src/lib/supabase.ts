@@ -10,6 +10,7 @@ export const supabase = createClient<Database>(url, key, { auth: { flowType: 'pk
 export type EventRow = T<'events'>
 export type Item = T<'items'>
 export type Contribution = T<'contributions'>
+export type EventMedia = T<'event_media'>
 export type WorkStage = T<'work_stages'>
 export type Room = E<'item_room'>
 export type StageStatus = E<'stage_status'>

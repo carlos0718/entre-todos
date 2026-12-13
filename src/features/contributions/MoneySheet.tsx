@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { unwrap, useAction } from '@/features/events/api'
-import { useEvent } from '@/features/events/EventLayout'
+import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { errorCode, errorMessage } from '@/lib/errors'
-import { formatMoney, parseMoney } from '@/lib/format'
 import { splitAmount } from '@/lib/progress'
 import { supabase, type Item } from '@/lib/supabase'
 import { MoneyField } from '@/ui/MoneyField'
@@ -19,13 +18,14 @@ const TAKEN = ['AMOUNT_EXCEEDS_REMAINING', 'ITEM_ALREADY_CLAIMED', 'ITEM_ALREADY
 /** Aporte de plata en tres pasos: cuánto, a dónde transferir y aviso. Sin producto, va al pozo común. */
 export function MoneySheet({ item, remaining = Infinity, onClose }: Props) {
   const { event } = useEvent()
+  const money = useMoney()
   const [step, setStep] = useState<'amount' | 'transfer' | 'done'>('amount')
   const [text, setText] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState<string>()
   // Se fija al pasar de paso: si el total cambia mientras transfiere, lo que se le mostró no se mueve
   const [split, setSplit] = useState({ toItem: 0, toPool: 0 })
-  const amount = parseMoney(text)
+  const amount = money.parse(text)
   const total = split.toItem + split.toPool
 
   const declare = useAction(event.id, async (parts: { toItem: number; toPool: number }) => {
@@ -42,7 +42,7 @@ export function MoneySheet({ item, remaining = Infinity, onClose }: Props) {
   const taken = declare.isError && split.toItem > 0 && TAKEN.includes(errorCode(declare.error))
 
   function next() {
-    if (!amount) return setError('Escribí cuánto querés poner.')
+    if (!amount) return setError('Escribe cuánto quieres poner.')
     setSplit(item ? splitAmount(amount, remaining) : { toItem: 0, toPool: amount })
     setStep('transfer')
   }
@@ -50,7 +50,7 @@ export function MoneySheet({ item, remaining = Infinity, onClose }: Props) {
   if (step === 'done') {
     return (
       <Sheet title="¡Gracias!" onClose={onClose}>
-        <p className="mb-6 text-lg">Ya avisamos. Cuando quien organiza vea la transferencia, la va a confirmar. El monto lo ven solo vos y quienes organizan.</p>
+        <p className="mb-6 text-lg">Ya avisamos. Cuando quien organiza vea la transferencia, la va a confirmar. El monto lo ven solo tú y quienes organizan.</p>
         <Button className="w-full" onClick={onClose}>Listo</Button>
       </Sheet>
     )
@@ -60,10 +60,10 @@ export function MoneySheet({ item, remaining = Infinity, onClose }: Props) {
     <Sheet title={item ? `Poner una parte: ${item.name}` : 'Aportar al pozo común'} onClose={onClose}>
       {step === 'amount' ? (
         <form className="space-y-5" noValidate onSubmit={(e) => { e.preventDefault(); next() }}>
-          <MoneyField label="¿Cuánto querés poner?" placeholder="20.000" data-autofocus value={text} error={error} hint={item ? `Faltan ${formatMoney(remaining)}.` : undefined}
+          <MoneyField label="¿Cuánto quieres poner?" placeholder={money.toText(money.example)} data-autofocus value={text} error={error} hint={item ? `Faltan ${money.format(remaining)}.` : undefined}
             onChange={(value) => { setText(value); setError(undefined) }} />
           {item && amount !== null && amount > remaining && (
-            <Notice tone="warm">Es más de lo que falta. Ponemos {formatMoney(remaining)} acá y {formatMoney(amount - remaining)} en el pozo común.</Notice>
+            <Notice tone="warm">Es más de lo que falta. Ponemos {money.format(remaining)} aquí y {money.format(amount - remaining)} en el pozo común.</Notice>
           )}
           <Button type="submit" className="w-full">Seguir</Button>
         </form>
@@ -71,27 +71,27 @@ export function MoneySheet({ item, remaining = Infinity, onClose }: Props) {
         <div className="space-y-5">
           {event.payment_alias ? (
             <>
-              <p className="text-lg">Transferí <b>{formatMoney(total)}</b> desde tu banco o billetera a:</p>
-              <div className="rounded-lg border-2 border-grout bg-white p-4">
-                <p className="text-sm text-soft">Alias o CBU</p>
+              <p className="text-lg">Transfiere <b>{money.format(total)}</b> desde tu banco o billetera digital a:</p>
+              <div className="rounded-lg border-2 border-line bg-white p-4">
+                <p className="text-sm text-soft">{money.account}</p>
                 <p className="mb-3 text-xl font-semibold break-all select-all">{event.payment_alias}</p>
-                {event.payment_holder && <p className="mb-3 text-soft">A nombre de <b className="text-ink">{event.payment_holder}</b>. Fijate que coincida antes de confirmar.</p>}
-                <CopyButton text={event.payment_alias} label="Copiar alias" />
+                {event.payment_holder && <p className="mb-3 text-soft">A nombre de <b className="text-ink">{event.payment_holder}</b>. Fíjate que coincida antes de confirmar.</p>}
+                <CopyButton text={event.payment_alias} label="Copiar" />
               </div>
             </>
           ) : (
-            <Notice tone="warm">Todavía no hay un alias cargado. Pedíselo a quien organiza y, cuando transfieras {formatMoney(total)}, avisá acá.</Notice>
+            <Notice tone="warm">Todavía no está cargado a dónde transferir. Pregúntale a quien organiza y, cuando transfieras {money.format(total)}, avisa aquí.</Notice>
           )}
           <TextField label="Mensaje para quien organiza" hint="Opcional. Por ejemplo, desde qué cuenta transferiste." maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
 
           {taken ? (
             <Notice tone="alert">
-              <p className="mb-3">Mientras tanto, alguien completó este producto. Si ya transferiste, podemos sumar tus {formatMoney(total)} al pozo común.</p>
+              <p className="mb-3">Mientras tanto, alguien completó este producto. Si ya transferiste, podemos sumar tus {money.format(total)} al pozo común.</p>
               <Button busy={declare.isPending} onClick={() => { const parts = { toItem: 0, toPool: total }; setSplit(parts); declare.mutate(parts) }}>Sumarlo al pozo</Button>
             </Notice>
           ) : (
             <>
-              {declare.isError && <p role="alert" className="font-semibold text-brick">{errorMessage(declare.error)}</p>}
+              {declare.isError && <p role="alert" className="font-semibold text-alert">{errorMessage(declare.error)}</p>}
               <Button className="w-full" busy={declare.isPending} onClick={() => declare.mutate(split)}>{declare.isPending ? 'Avisando…' : 'Ya transferí'}</Button>
               <Button variant="quiet" className="w-full" onClick={() => setStep('amount')}>Cambiar el monto</Button>
             </>

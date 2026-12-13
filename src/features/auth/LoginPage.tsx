@@ -49,12 +49,12 @@ export function LoginPage() {
       <h1 className="mt-8 text-4xl">{invited ? 'Te invitaron a colaborar' : 'Entre Todos'}</h1>
       <p className="mt-3 text-lg text-soft">
         {invited
-          ? 'Entrá para ver qué falta y elegir cómo sumarte: un regalo entero, una parte o un aporte al pozo.'
-          : 'Armá una lista de lo que hace falta y repartila entre familia y amigos.'}
+          ? 'Entra para ver qué falta y elegir cómo sumarte: un regalo entero, una parte o un aporte al pozo.'
+          : 'Arma una lista de lo que hace falta y repártela entre familia y amigos.'}
       </p>
       <Button variant="secondary" className="mt-8 w-full text-lg" onClick={start} busy={busy}>{googleIcon}Entrar con Google</Button>
       <p className="mt-3 text-sm text-soft">Usamos tu nombre y tu foto para que el resto sepa quién colabora. No vemos tu contraseña ni tus correos.</p>
-      {failed && <p role="alert" className="mt-4 font-semibold text-brick">No pudimos abrir Google. Probá de nuevo.</p>}
+      {failed && <p role="alert" className="mt-4 font-semibold text-alert">No pudimos abrir Google. Inténtalo de nuevo.</p>}
       {DevLogin && <Suspense><DevLogin /></Suspense>}
     </main>
   )

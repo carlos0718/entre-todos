@@ -10,8 +10,8 @@ export function Loading() {
 export function LoadError({ onRetry }: { onRetry: () => void }) {
   return (
     <div role="alert" className="py-16 text-center">
-      <p className="mb-4">No pudimos cargar esto. Revisá tu conexión.</p>
-      <Button variant="secondary" onClick={onRetry}>Probar de nuevo</Button>
+      <p className="mb-4">No pudimos cargar esto. Revisa tu conexión.</p>
+      <Button variant="secondary" onClick={onRetry}>Volver a intentar</Button>
     </div>
   )
 }
@@ -19,8 +19,8 @@ export function LoadError({ onRetry }: { onRetry: () => void }) {
 export function Avatar({ name, url, className = 'size-9' }: { name: string; url: string | null; className?: string }) {
   const [broken, setBroken] = useState(false)
   // Las fotos de Google rechazan pedidos con referrer
-  if (url && !broken) return <img src={url} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className={`${className} shrink-0 rounded-full bg-grout object-cover`} />
-  return <span aria-hidden="true" className={`${className} grid shrink-0 place-items-center rounded-full bg-bottle font-semibold text-white`}>{name.trim().charAt(0).toUpperCase() || '?'}</span>
+  if (url && !broken) return <img src={url} alt="" referrerPolicy="no-referrer" onError={() => setBroken(true)} className={`${className} shrink-0 rounded-full bg-line object-cover`} />
+  return <span aria-hidden="true" className={`${className} grid shrink-0 place-items-center rounded-full bg-brand font-semibold text-white`}>{name.trim().charAt(0).toUpperCase() || '?'}</span>
 }
 
 export function CopyButton({ text, label = 'Copiar' }: { text: string; label?: string }) {
@@ -32,7 +32,7 @@ export function CopyButton({ text, label = 'Copiar' }: { text: string; label?: s
       setCopied(true)
       setTimeout(() => setCopied(false), 2500)
     } catch {
-      say('No se pudo copiar. Mantené apretado el texto para copiarlo.')
+      say('No se pudo copiar. Mantén presionado el texto para copiarlo.')
     }
   }
   return <Button variant="accent" onClick={copy}>{copied ? <Check size={20} /> : <Copy size={20} />}{copied ? 'Copiado' : label}</Button>
@@ -52,7 +52,7 @@ export function ConfirmButton({ children, question, onConfirm, busy }: { childre
   const [asking, setAsking] = useState(false)
   if (!asking) return <Button variant="danger" onClick={() => setAsking(true)} busy={busy}>{children}</Button>
   return (
-    <div role="group" className="w-full rounded-lg bg-brick-light p-4">
+    <div role="group" className="w-full rounded-lg bg-alert-light p-4">
       <p className="mb-3">{question}</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="danger" busy={busy} onClick={() => { setAsking(false); onConfirm() }}>Sí, seguir</Button>

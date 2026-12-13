@@ -1,0 +1,11 @@
+{
+  // Publicación en AWS Amplify. Guía completa: docs/publicar-en-aws.md
+  "name": "entre-todos",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  // Las direcciones las resuelve el navegador: sin esto, abrir el link de un evento daría 404
+  "spa_fallback": "/index.html"
+}

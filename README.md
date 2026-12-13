@@ -1,12 +1,18 @@
 # Entre Todos
 
-Web para equipar una casa entre familia y amigos. Cada evento tiene su lista de productos; la gente regala algo entero, pone una parte o aporta a un pozo común. El progreso se ve como un piso de baldosas que se va pintando.
+Web para equipar una casa entre familia y amigos. Cada evento tiene su lista de productos; la gente regala algo entero, pone una parte o aporta a un pozo común. El progreso se ve como un piso de losetas que se va pintando.
 
 ## Cómo funciona
 
 - **Link del evento:** `/<evento>/<familia>?clave=<clave>`. La clave suma a la persona al evento y después desaparece de la dirección.
-- **Plata:** la app no mueve dinero. Muestra el alias, la persona transfiere por su cuenta y avisa; quien organiza confirma que llegó.
+- **Plata:** la app no mueve dinero. Muestra los datos para transferir (Yape, Plin, CCI…), la persona transfiere por su cuenta y avisa; quien organiza confirma que llegó.
+- **Arranque:** al crear un evento, Organizar muestra una guía (lista, precios, datos para transferir, link). Los pasos se deducen de los datos (`src/features/admin/setup.ts`) y la guía desaparece cuando hay lista y entró alguien más.
+- **Página:** cada evento elige una plantilla (`src/lib/themes.ts`) que cambia colores, letra, dibujo del mosaico (`src/ui/Tile.tsx`), palabras, categorías y lista inicial. En Organizar → Página también se cargan la portada, la galería y el mensaje, y se ordenan las secciones del inicio. El inicio abre con tarjetas (`src/features/events/HomeCards.tsx`); la primera es una foto o un video de la persona y se prende o apaga desde ahí. Lo que ya está cubierto (regalado, con la plata reunida o comprado) lleva la etiqueta «¡Conseguido!» en la lista y tiene su sección en el inicio. Cada plantilla trae sus adornos (`src/ui/Decor.tsx`): guirnalda, dibujos en los bordes y una lluvia corta al abrir el inicio; se apagan desde ahí mismo y la lluvia respeta «reducir movimiento». «Ver como invitado» muestra el evento sin las herramientas de admin.
+- **Imágenes de los productos:** en Organizar → Productos, tocar la miniatura permite subir una foto, pegarla o usar el link de una imagen (`src/lib/imageLink.ts`: guarda una copia si el sitio lo permite; si no, queda el link en `photo_url`) o elegir un dibujo (`src/features/items/itemIcon.ts`). «Elegir del catálogo» suma productos precargados de la plantilla (`starter` y `more` en `src/lib/themes.ts`).
+- **Videos:** se convierten a MP4 de 720p en el teléfono antes de subirlos (`src/lib/video.ts`), hasta 50 MB y unos 5 minutos. Los más largos van por link de YouTube no listado. Suben videos solo los admins (bucket `event-videos`).
+- **Moneda:** cada evento elige la suya (`src/lib/currency.ts`), con sus separadores, centavos y nombre de los datos para transferir. Al cambiarla se pueden convertir los precios con el tipo de cambio que escriba el admin (`change_currency`); los aportes nunca se convierten, porque son plata ya transferida.
 - **Privacidad:** todos ven quién colaboró y cuánto se juntó. El monto de cada uno lo ven solo esa persona y quienes organizan. Si en un producto aportó una sola persona, su monto se deduce del total.
+- **Idioma:** español peruano: trato de «tú» y palabras de Perú (refrigeradora, sala, ropero). Las claves internas como `living` o `heladera` están guardadas en la base y no se cambian.
 
 ## Desarrollo
 
@@ -31,17 +37,11 @@ En local hay botones para entrar como personas de prueba, sin Google. No existen
 
 ## Estructura
 
-- `supabase/migrations/`: tablas, permisos (RLS) y funciones. **Las reglas viven acá**, no en las pantallas.
+- `supabase/migrations/`: tablas, permisos (RLS) y funciones. **Las reglas viven aquí**, no en las pantallas.
 - `src/features/`: `auth`, `events`, `items`, `contributions`, `works` y `admin`.
 - `src/lib/`: cálculos de progreso, formato, errores y fotos. `src/ui/`: componentes compartidos.
 - `tests/db/`: pruebas contra la base.
 
 ## Puesta en producción
 
-1. **Google Cloud → APIs y servicios.** Configurar la pantalla de consentimiento (tipo *Externo*) y publicarla «En producción»; si queda en prueba, solo entran los correos cargados a mano. Crear un ID de cliente OAuth de tipo *Aplicación web* con este URI de redirección: `https://<ref-del-proyecto>.supabase.co/auth/v1/callback`.
-2. **Supabase → Authentication → Sign In / Providers.** Activar Google con el ID y el secreto, y **desactivar Email**, para que nadie entre con un nombre inventado.
-3. **Vercel.** Importar el repo y cargar `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`.
-4. **Supabase → Authentication → URL Configuration.** *Site URL*: el dominio de Vercel. *Redirect URLs*: `https://<dominio>/auth/callback`.
-5. Abrir el link desde WhatsApp en un Android y un iPhone antes de mandarlo al grupo.
-
-El plan gratuito de Supabase pausa los proyectos sin uso por alrededor de una semana. Se reactivan desde su panel.
+La web va en AWS Amplify y la base en Supabase. El paso a paso está en [docs/publicar-en-aws.md](docs/publicar-en-aws.md).

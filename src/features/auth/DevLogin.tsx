@@ -12,7 +12,7 @@ export default function DevLogin() {
     if (error) await supabase.auth.signUp({ ...credentials, options: { data: { full_name: name } } })
   }
   return (
-    <div className="mt-8 border-t-2 border-dashed border-grout pt-4">
+    <div className="mt-8 border-t-2 border-dashed border-line pt-4">
       <p className="mb-2 text-sm text-soft">Desarrollo local: entrar como</p>
       <div className="flex flex-wrap gap-2">
         {['Carlos', 'Ana', 'Beto'].map((name) => <Button key={name} variant="quiet" onClick={() => enter(name)}>{name}</Button>)}
