@@ -28,7 +28,7 @@
           "emailAndPassword": { "enabled": false },
           "session": { "expiresIn": 5184000 },
           "socialProviders": {
-            "google": { "clientId": "943514700656-mjto7c2f8batn3i20vnjnes9paetfk0i.apps.googleusercontent.com", "clientSecret": "${env:GOOGLE_CLIENT_SECRET}" }
+            "google": { "clientId": "943514700656-e0o74v42fmb575pmgkmeiauopka8cj9i.apps.googleusercontent.com", "clientSecret": "${env:GOOGLE_CLIENT_SECRET}" }
           }
         }
       }
