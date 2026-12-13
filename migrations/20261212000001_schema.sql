@@ -17,7 +17,7 @@ create type public.stage_status as enum ('pending', 'in_progress', 'done');
 -- Tablas -------------------------------------------------------------------------------------------------------------
 
 create table public.profiles (
-  id uuid primary key references auth.users (id) on delete cascade,
+  id text primary key references auth."user" (id) on delete cascade,
   full_name text not null default 'Sin nombre',
   avatar_url text,
   created_at timestamptz not null default now()
@@ -34,7 +34,7 @@ create table public.events (
   payment_alias text check (char_length(payment_alias) <= 60),
   payment_holder text check (char_length(payment_holder) <= 80),
   is_surprise boolean not null default false,
-  created_by uuid not null references public.profiles (id),
+  created_by text not null references public.profiles (id),
   created_at timestamptz not null default now(),
   unique (slug, family_slug),
   -- Rutas que usa la propia app (ver src/lib/slug.ts)
@@ -49,7 +49,7 @@ create table public.event_secrets (
 
 create table public.event_members (
   event_id uuid not null references public.events (id) on delete cascade,
-  user_id uuid not null references public.profiles (id) on delete cascade,
+  user_id text not null references public.profiles (id) on delete cascade,
   role public.member_role not null default 'member',
   joined_at timestamptz not null default now(),
   primary key (event_id, user_id)
@@ -68,7 +68,7 @@ create table public.items (
   priority public.item_priority not null default 'later',
   approval public.item_approval not null default 'suggested',
   purchase public.item_purchase not null default 'pending',
-  created_by uuid not null default auth.uid() references public.profiles (id),
+  created_by text not null default auth.uid() references public.profiles (id),
   created_at timestamptz not null default now(),
   unique (id, event_id),
   constraint items_photo_in_event check (photo_path is null or photo_path like event_id::text || '/%')
@@ -80,13 +80,13 @@ create table public.contributions (
   id uuid primary key default gen_random_uuid(),
   event_id uuid not null references public.events (id) on delete cascade,
   item_id uuid, -- vacío = pozo común
-  user_id uuid not null references public.profiles (id),
+  user_id text not null references public.profiles (id),
   kind public.contribution_kind not null,
   amount integer,
   status public.contribution_status not null,
   note text check (char_length(note) <= 200),
   created_at timestamptz not null default now(),
-  resolved_by uuid references public.profiles (id),
+  resolved_by text references public.profiles (id),
   resolved_at timestamptz,
   foreign key (item_id, event_id) references public.items (id, event_id) on delete set null (item_id),
   constraint contributions_shape check (
@@ -107,7 +107,7 @@ create table public.pool_allocations (
   event_id uuid not null references public.events (id) on delete cascade,
   item_id uuid not null,
   amount integer not null check (amount > 0),
-  created_by uuid not null references public.profiles (id),
+  created_by text not null references public.profiles (id),
   created_at timestamptz not null default now(),
   foreign key (item_id, event_id) references public.items (id, event_id) on delete cascade
 );
@@ -130,7 +130,7 @@ create table public.work_updates (
   event_id uuid not null references public.events (id) on delete cascade,
   body text not null check (char_length(btrim(body)) between 1 and 500),
   photo_path text,
-  created_by uuid not null default auth.uid() references public.profiles (id),
+  created_by text not null default auth.uid() references public.profiles (id),
   created_at timestamptz not null default now(),
   constraint work_updates_photo_in_event check (photo_path is null or photo_path like event_id::text || '/%')
 );
@@ -156,7 +156,7 @@ language sql stable security definer set search_path = '' as $$
   );
 $$;
 
-create function private.shares_event_with(p_user_id uuid) returns boolean
+create function private.shares_event_with(p_user_id text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (
     select 1
@@ -177,26 +177,6 @@ $$;
 
 revoke all on all functions in schema private from public, anon;
 grant execute on all functions in schema private to authenticated;
-
--- Perfil automático al entrar por primera vez con Google ---------------------------------------------------------------
-
-create function private.handle_new_user() returns trigger
-language plpgsql security definer set search_path = '' as $$
-begin
-  insert into public.profiles (id, full_name, avatar_url)
-  values (
-    new.id,
-    coalesce(nullif(btrim(new.raw_user_meta_data ->> 'full_name'), ''), nullif(btrim(new.raw_user_meta_data ->> 'name'), ''), 'Sin nombre'),
-    coalesce(new.raw_user_meta_data ->> 'avatar_url', new.raw_user_meta_data ->> 'picture')
-  )
-  on conflict (id) do nothing;
-  return new;
-end;
-$$;
-revoke all on function private.handle_new_user() from public, anon, authenticated;
-
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function private.handle_new_user();
 
 -- RLS ------------------------------------------------------------------------------------------------------------------
 
@@ -275,19 +255,3 @@ create policy "los admins publican novedades" on public.work_updates for insert 
   with check (private.is_admin(event_id) and created_by = (select auth.uid()));
 create policy "los admins borran novedades" on public.work_updates for delete to authenticated
   using (private.is_admin(event_id));
-
--- Fotos: bucket privado, una carpeta por evento ------------------------------------------------------------------------
-
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('event-media', 'event-media', false, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
-on conflict (id) do nothing;
-
-create policy "los miembros ven las fotos de su evento" on storage.objects for select to authenticated
-  using (bucket_id = 'event-media' and private.is_member(private.event_of_path(name)));
-create policy "los miembros suben fotos a su evento" on storage.objects for insert to authenticated
-  with check (bucket_id = 'event-media' and private.is_member(private.event_of_path(name)));
-create policy "borran fotos su autor o un admin" on storage.objects for delete to authenticated
-  using (
-    bucket_id = 'event-media'
-    and (owner_id = (select auth.uid())::text or private.is_admin(private.event_of_path(name)))
-  );

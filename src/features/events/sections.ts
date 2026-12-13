@@ -1,4 +1,4 @@
-import type { Room } from '@/lib/supabase'
+import type { Room } from '@/lib/backend'
 import type { Theme } from '@/lib/themes'
 
 /** Secciones del inicio que se pueden ordenar u ocultar. La base acepta esta misma lista (events_sections_supported). */

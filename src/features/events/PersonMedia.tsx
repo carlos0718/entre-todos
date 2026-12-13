@@ -2,7 +2,7 @@ import { Play, Volume2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useVideoUrl } from '@/lib/media'
 import { usePhotoUrl } from '@/lib/photos'
-import type { EventMedia } from '@/lib/supabase'
+import type { EventMedia } from '@/lib/backend'
 import { InlineMedia, MediaPlayer, MediaPoster } from '@/ui/MediaView'
 import { Sheet } from '@/ui/Sheet'
 

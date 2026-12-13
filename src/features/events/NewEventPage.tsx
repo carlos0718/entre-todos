@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { errorCode, errorMessage } from '@/lib/errors'
 import { eventPath } from '@/lib/slug'
-import { supabase } from '@/lib/supabase'
+import { backend } from '@/lib/backend'
 import { ThemeContext, THEMES, useApplyTheme, type ThemeId } from '@/lib/themes'
 import { useToast } from '@/ui/Toast'
 import { Button, ButtonLink } from '@/ui/controls'
@@ -25,7 +25,7 @@ export function NewEventPage() {
 
   const save = form.handleSubmit(async (values) => {
     try {
-      await unwrap(supabase.rpc('create_event', {
+      await unwrap(backend.rpc('create_event', {
         p_name: values.name, p_family_name: values.family_name, p_slug: values.slug, p_family_slug: values.family_slug,
         p_target_date: values.target_date || undefined, p_payment_alias: values.payment_alias, p_payment_holder: values.payment_holder, p_is_surprise: values.is_surprise, p_currency: values.currency, p_theme: theme,
       }))

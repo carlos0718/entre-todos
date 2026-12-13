@@ -1,5 +1,8 @@
-import { beforeAll, describe, expect, test } from 'vitest'
-import { anonymous, board, fails, join, money, newEvent, newItem, newUser, ok, type TestUser } from './helpers'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { anonymous, board, fails, filesServer, join, money, newEvent, newItem, newUser, ok, type TestUser } from './helpers'
 
 let admin: TestUser, ana: TestUser, beto: TestUser, outsider: TestUser, otherAdmin: TestUser
 let event: Awaited<ReturnType<typeof newEvent>>, otherEvent: typeof event
@@ -12,7 +15,7 @@ beforeAll(async () => {
   await ok(join(beto, event))
 })
 
-const TABLES = ['events', 'event_secrets', 'event_members', 'items', 'contributions', 'pool_allocations', 'work_stages', 'work_updates']
+const TABLES = ['events', 'event_secrets', 'event_members', 'items', 'contributions', 'pool_allocations', 'work_stages', 'work_updates', 'files']
 
 describe('aislamiento entre eventos', () => {
   test.each(TABLES)('alguien ajeno no lee nada de %s', async (table) => {
@@ -41,6 +44,15 @@ describe('aislamiento entre eventos', () => {
   test('cada uno ve solo perfiles de su evento', async () => {
     const names = (await ok(ana.db.from('profiles').select('full_name'))).map((p) => p.full_name).sort()
     expect(names).toEqual(['Ana', 'Beto', 'Olga'])
+  })
+})
+
+describe('link del evento', () => {
+  test('no se puede repetir, y al editarlo llega el código que espera la app', async () => {
+    const e = await newEvent(otherAdmin)
+    const { error } = await otherAdmin.db.from('events').update({ slug: event.slug }).eq('id', e.id)
+    expect(error?.code).toBe('WRITE_CONFLICT')
+    expect(await fails(otherAdmin.db.rpc('create_event', { p_name: 'X', p_family_name: 'Y', p_slug: event.slug, p_family_slug: event.familySlug }))).toBe('EVENT_LINK_TAKEN')
   })
 })
 
@@ -343,19 +355,10 @@ describe('página', () => {
   test('la portada es de la galería del mismo evento, y al borrarla el evento queda sin portada', async () => {
     const other = await newEvent(admin)
     const { id } = await ok<{ id: string }>(admin.db.from('event_media').insert({ event_id: other.id, youtube_id: 'dQw4w9WgXcQ' }).select('id').single())
-    expect(await fails(admin.db.from('events').update({ cover_id: id }).eq('id', event.id))).toMatch(/events_cover_fk/)
+    expect(await fails(admin.db.from('events').update({ cover_id: id }).eq('id', event.id))).toMatch(/write was refused/)
     await ok(admin.db.from('events').update({ cover_id: id }).eq('id', other.id).select())
     await ok(admin.db.from('event_media').delete().eq('id', id).select())
     expect((await ok<{ cover_id: string | null }>(admin.db.from('events').select('cover_id').eq('id', other.id).single())).cover_id).toBeNull()
-  })
-
-  test('los videos los suben solo los admins y los ven solo los miembros', async () => {
-    const video = new Blob([new Uint8Array([0, 0, 0, 24])], { type: 'video/mp4' })
-    const path = `${event.id}/${crypto.randomUUID()}.mp4`
-    expect((await ana.db.storage.from('event-videos').upload(path, video)).error).not.toBeNull()
-    expect((await admin.db.storage.from('event-videos').upload(path, video)).error).toBeNull()
-    expect((await ana.db.storage.from('event-videos').createSignedUrl(path, 60)).error).toBeNull()
-    expect((await outsider.db.storage.from('event-videos').createSignedUrl(path, 60)).error).not.toBeNull()
   })
 })
 
@@ -391,15 +394,64 @@ describe('dos personas al mismo tiempo', () => {
   })
 })
 
-describe('fotos', () => {
-  const photo = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' })
+describe('perfil', () => {
+  test('toma el nombre de la sesión y solo acepta fotos de Google', async () => {
+    const photo = 'https://lh3.googleusercontent.com/a/foto=s96-c'
+    expect(await fails(ana.db.rpc('save_avatar', { p_url: 'https://espia.example/foto.png' }))).toBe('INVALID_AVATAR')
+    expect(await fails(ana.db.rpc('save_avatar', { p_url: 'https://lh3.googleusercontent.com.espia.example/a' }))).toBe('INVALID_AVATAR')
+    expect((await ana.db.rpc('save_avatar', { p_url: photo })).error).toBeNull()
+    expect(await ok(beto.db.from('profiles').select('full_name, avatar_url').eq('id', ana.id).single())).toEqual({ full_name: 'Ana', avatar_url: photo })
+    expect(await fails(ana.db.from('profiles').update({ full_name: 'Otra' }).eq('id', ana.id))).toMatch(/permission denied/)
+  })
+})
+
+describe('fotos y videos', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'entre-todos-'))
+  let files: Awaited<ReturnType<typeof filesServer>>
+  const at = (extension: string, id = event.id) => `${id}/${crypto.randomUUID()}.${extension}`
+  beforeAll(async () => { files = await filesServer(root) })
+  afterAll(() => { files.close(); rmSync(root, { recursive: true }) })
 
   test('solo los miembros suben y ven las fotos del evento', async () => {
-    const path = `${event.id}/${crypto.randomUUID()}.jpg`
-    expect((await ana.db.storage.from('event-media').upload(path, photo)).error).toBeNull()
-    expect((await beto.db.storage.from('event-media').createSignedUrl(path, 60)).error).toBeNull()
-    expect((await outsider.db.storage.from('event-media').createSignedUrl(path, 60)).error).not.toBeNull()
-    expect((await outsider.db.storage.from('event-media').upload(`${event.id}/x.jpg`, photo)).error).not.toBeNull()
-    expect((await ana.db.storage.from('event-media').upload('suelta.jpg', photo)).error).not.toBeNull()
+    const photo = at('jpg')
+    expect(await files.upload(ana, photo, 10)).toBe(204)
+    const seen = await files.call(beto, { action: 'view', paths: [photo] })
+    expect((await (await fetch(seen.body.urls[photo])).arrayBuffer()).byteLength).toBe(10)
+    expect((await files.call(outsider, { action: 'view', paths: [photo] })).body.urls).toEqual({})
+    expect((await files.call(null, { action: 'view', paths: [photo] })).status).toBe(401)
+    expect(await files.upload(outsider, at('jpg'), 10)).toBe(403)
+    expect(await files.upload(null, at('jpg'), 10)).toBe(401)
+  })
+
+  test('los videos los suben solo los admins', async () => {
+    const video = at('mp4')
+    expect(await files.upload(ana, video, 10)).toBe(403)
+    expect(await files.upload(admin, video, 10)).toBe(204)
+    expect((await files.call(ana, { action: 'view', paths: [video] })).body.urls[video]).toMatch(/^http/)
+  })
+
+  test('no se puede pisar un archivo, pasarse de tamaño ni inventar rutas', async () => {
+    const photo = at('jpg')
+    expect(await files.upload(ana, photo, 10)).toBe(204)
+    expect(await files.upload(beto, photo, 20)).toBe(403)
+    expect(await files.upload(ana, at('jpg'), 5 * 1024 * 1024 + 1)).toBe(400)
+    for (const bad of ['suelta.jpg', at('html'), `${event.id}/../${otherEvent.id}/x.jpg`, `${at('jpg')},${photo}`, null]) {
+      expect((await files.call(ana, { action: 'upload', path: bad })).status).toBe(400)
+      expect((await files.call(ana, { action: 'view', paths: [bad] })).status).toBe(400)
+    }
+    expect((await files.call(ana, { action: 'constructor', path: photo })).status).toBe(400)
+  })
+
+  test('borran su autor o un admin, y el archivo desaparece', async () => {
+    const [own, other] = [at('jpg'), at('jpg')]
+    await files.upload(ana, own, 10)
+    await files.upload(ana, other, 10)
+    const { url } = { url: (await files.call(ana, { action: 'view', paths: [own] })).body.urls[own] }
+    expect((await files.call(beto, { action: 'delete', path: own })).status).toBe(403)
+    expect((await files.call(outsider, { action: 'delete', path: own })).status).toBe(403)
+    expect((await fetch(url)).status).toBe(200)
+    expect((await files.call(ana, { action: 'delete', path: own })).status).toBe(200)
+    expect((await fetch(url)).status).toBe(404)
+    expect((await files.call(admin, { action: 'delete', path: other })).status).toBe(200)
   })
 })

@@ -1,6 +1,6 @@
 import { useBoard, useItems, useMembers } from '@/features/events/api'
 import { EMPTY_BOARD, itemProgress, type Board } from '@/lib/progress'
-import type { EventRow, Item } from '@/lib/supabase'
+import type { EventRow, Item } from '@/lib/backend'
 
 export type SetupStep = 'list' | 'prices' | 'payment' | 'invite'
 

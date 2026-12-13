@@ -1,74 +1,73 @@
 # Publicar en AWS
 
-Dos piezas, las dos con plan gratuito:
+| Pieza | Servicio |
+|---|---|
+| La web, la base de datos (PostgreSQL 17) y el ingreso con Google | **AWS Amplify**, plan Basic, gratuito |
+| Fotos y videos | **Amazon S3**, con una función **Lambda** que controla quién los ve (`functions/files`) |
 
-| Pieza | Servicio | Qué hace |
-|---|---|---|
-| La web | **AWS Amplify** (plan Basic) | Toma el código de GitHub, lo compila y lo publica. Cada push a `main` la actualiza. |
-| Base de datos, ingreso con Google, fotos y videos | **Supabase** (plan Free, región São Paulo) | PostgreSQL 17. Sus servidores también están en AWS. |
+Región: **us-east-1 (Virginia)**, la más cercana a Perú de las que ofrecen base en Amplify. En São Paulo no hay.
 
-## Por qué Supabase y no una base propia de AWS
+## Lo que solo puede hacer el dueño de la cuenta
 
-La app no tiene servidor: el navegador habla directo con la base, y los permisos están en PostgreSQL. Para eso necesita cuatro cosas juntas: PostgreSQL, API, ingreso con Google y archivos privados.
-
-- **Supabase:** trae las cuatro. Funciona con el código como está.
-- **Backend de Amplify (PostgreSQL 17, nuevo):** es parecido, pero no guarda archivos (habría que sumar S3 y un servidor que firme las subidas), usa otra librería de ingreso y sus identificadores de usuario son de otro tipo. Hay que adaptar tablas, permisos y pantallas. En el plan gratuito, además, la base se frena si agota las horas del mes.
-- **RDS o Aurora:** solo dan la base. Habría que construir la API, el ingreso y los archivos, y se pagan por hora.
-- **DynamoDB:** no es SQL. Habría que reescribir todas las reglas.
-
-## Paso 1. Crear la base en Supabase
-
-1. En <https://supabase.com/dashboard>, **New project**. Nombre `entre-todos`, región **South America (São Paulo)**. Guardar la contraseña de la base en un lugar seguro.
-2. Crear las tablas desde la carpeta del proyecto. `<ref>` es el código que aparece en la dirección del panel:
+1. **Cuenta de AWS:** crearla en <https://aws.amazon.com> (pide una tarjeta), activar la verificación en dos pasos y poner una alerta de gastos de US$ 1 en **Billing → Budgets**.
+2. **Entrar desde la terminal.** Abre el navegador; la contraseña se escribe ahí:
 
    ```bash
-   npx supabase login
-   npx supabase link --project-ref <ref>
-   npx supabase db push
+   aws configure set region us-east-1
+   aws login
    ```
 
-3. Anotar de **Project Settings → API Keys** la URL (`https://<ref>.supabase.co`) y la clave **publishable**. La clave *secret* no se usa en ningún lado.
+3. **GitHub:** aprobar la app de Amplify con **Only select repositories** → `entre-todos`, cuando el paso 1 dé el link.
+4. **Google:** crear la credencial y cargar el secreto (paso 2).
 
-## Paso 2. Crear la credencial de Google
+## Paso 1. Crear la app y publicarla por primera vez
+
+Desde la carpeta del proyecto. `<rama>` es la rama que se publica:
+
+```bash
+aws amplifygen3 create --git . --git-branch <rama>
+aws amplifygen3 env edit --env preview --deploy-on-push disable --deploy-on-pull-request disable --deploy-on-fork-pull-request disable
+aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env production
+aws amplifygen3 deploy --env production
+```
+
+- `create` puede reescribir `amplify.jsonc`. Después, revisar con `git diff` que sigan `spa_fallback` y `env`.
+- `preview` queda apagado porque usaría otra base y gastaría las horas gratuitas.
+- El secreto todavía no existe: esta primera vez escribir `pendiente`. Hace falta publicar para conocer la dirección de la base.
+
+Anotar dos direcciones: la de la web, que muestra `deploy`, y la de la base:
+
+```bash
+aws amplifygen3 backend info --env production --output text --query BackendUrl
+```
+
+## Paso 2. Ingreso con Google
 
 En <https://console.cloud.google.com>, con un proyecto nuevo:
 
 1. **Google Auth Platform → Branding:** nombre de la app y correo de contacto.
 2. **Audience:** tipo *External* y **Publish app**. Si queda en prueba, solo entran los correos cargados a mano.
-3. **Clients → Create client**, tipo *Web application*. En **Authorized redirect URIs**: `https://<ref>.supabase.co/auth/v1/callback`.
-4. En Supabase, **Authentication → Sign In / Providers**: activar **Google** con el ID y el secreto, y **desactivar Email**, para que nadie entre con un nombre inventado.
+3. **Clients → Create client**, tipo *Web application*. En **Authorized redirect URIs**: `<dirección de la base>/auth/callback/google`.
+4. Pegar el **ID de cliente** en `amplify.jsonc`, donde dice `PEGAR-AQUI-EL-ID-DE-GOOGLE`. No es secreto.
+5. Cargar el **secreto**. El comando lo pide sin mostrarlo. Nunca va en el código ni en un chat:
 
-El secreto se pega solo en Supabase. Nunca en el código ni en AWS.
+   ```bash
+   aws amplifygen3 var set GOOGLE_CLIENT_SECRET --secret --scope BACKEND --env production
+   ```
 
-## Paso 3. Crear la cuenta de AWS
+## Paso 3. Fotos y videos
 
-1. Crear la cuenta en <https://aws.amazon.com>. Pide una tarjeta aunque el plan sea gratuito.
-2. Activar la verificación en dos pasos (MFA) del usuario raíz.
-3. Crear una alerta de gastos en **Billing → Budgets**, por ejemplo de US$ 1.
+```bash
+./scripts/deploy-files.sh https://<dirección de la web>
+```
 
-## Paso 4. Publicar la web en Amplify
+Crea el espacio privado en S3 y la función, y le pasa sus direcciones a la web. Después, guardar el cambio de `amplify.jsonc`, subirlo a GitHub y publicar:
 
-1. Entrar a <https://us-east-2.console.aws.amazon.com/amplifygen3/home> y elegir **Deploy from GitHub**.
-2. Instalar Amplify en la cuenta de GitHub con **Only select repositories** → `entre-todos`.
-3. Branch `main`, App name `entre-todos`, Root directory `./`. El resto sale de `amplify.jsonc`.
-4. En las variables de entorno:
+```bash
+aws amplifygen3 deploy --env production
+```
 
-   | Variable | Valor |
-   |---|---|
-   | `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` |
-   | `VITE_SUPABASE_PUBLISHABLE_KEY` | la clave publishable |
-
-5. Elegir el plan **Basic** si lo pregunta, y **Create and Deploy**.
-6. Copiar la dirección que queda, del estilo `https://entre-todos.amplify.app`. Puede llevar un sufijo.
-
-## Paso 5. Conectar las dos partes
-
-1. En Supabase, **Authentication → URL Configuration**:
-   - *Site URL*: `https://<dirección de Amplify>`
-   - *Redirect URLs*: `https://<dirección de Amplify>/auth/callback`
-2. En Amplify, **Environment variables**: agregar `SITE_URL` con `https://<dirección de Amplify>` y elegir **Redeploy** en `production`. Sirve para que WhatsApp muestre la imagen del link.
-
-## Paso 6. Probar antes de compartir
+## Paso 4. Probar antes de compartir
 
 - [ ] Entrar con Google y crear un evento
 - [ ] Abrir el link de invitación con otra cuenta
@@ -78,9 +77,9 @@ El secreto se pega solo en Supabase. Nunca en el código ni en AWS.
 
 ## Para tener en cuenta
 
-- **Cambios en la base:** Amplify publica solo la web. Las migraciones nuevas se aplican con `npx supabase db push`, antes del push a GitHub.
-- **Pausa:** Supabase gratuito pausa el proyecto tras una semana sin uso. Se reactiva desde su panel.
-- **Límites de Supabase Free:** 500 MB de base, 1 GB de archivos y 5 GB de descargas por mes. Los videos son lo que más gasta; los largos conviene pasarlos por YouTube.
-- **Límites de Amplify Basic:** 100 GB de descargas y 1 millón de pedidos por mes. Al llegar al límite se frena; no cobra de más.
-- **Copias:** el plan gratuito de Supabase no guarda copias automáticas. `npx supabase db dump --data-only -f respaldo.sql` baja una; no subirla a GitHub.
-- **Encabezados:** Amplify no permite definir encabezados propios en una web estática. `noindex` y `no-referrer` van como etiquetas en `index.html`.
+- **Cada push a la rama publicada** actualiza la web y aplica las migraciones nuevas, sin pedir confirmación.
+- **Horas de base:** el plan gratuito da 100 por mes. La base se duerme tras 5 minutos sin visitas y no gasta. Si se agotan, la app **deja de funcionar hasta el mes siguiente**, o hasta pasar al plan Pro (US$ 20). Consumo: `aws amplifygen3 app get --app entre-todos`.
+- **Pausa:** tras 7 días sin uso la base se pausa. Vuelve con `aws amplifygen3 backend resume --app entre-todos`.
+- **S3 y Lambda van aparte del plan.** Con el uso de una familia son centavos, pero no tienen tope: por eso la alerta de gastos.
+- **Copias:** el plan gratuito no guarda. Bajar una cada tanto: `aws amplifygen3 db dump --env production --output-file respaldo.sql`. No subirla a GitHub.
+- **Encabezados:** Amplify no permite definirlos en una web estática. `noindex` y `no-referrer` van como etiquetas en `index.html`.

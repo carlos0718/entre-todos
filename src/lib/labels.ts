@@ -1,4 +1,4 @@
-import type { Room, StageStatus } from './supabase'
+import type { Room, StageStatus } from './backend'
 import type { Theme } from './themes'
 
 const ROOMS: Record<Room, string> = {

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { EventMedia } from '@/lib/supabase'
+import type { EventMedia } from '@/lib/backend'
 import { MediaPlayer, MediaPoster } from '@/ui/MediaView'
 import { Sheet } from '@/ui/Sheet'
 import { Section } from '@/ui/misc'

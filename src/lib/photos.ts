@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
-import { supabase, type Item } from './supabase'
+import type { Item } from './backend'
+import { signedUrl, uploadFile } from './files'
 
-const BUCKET = 'event-media'
 const MAX_SIDE = 1400
 const URL_SECONDS = 3600
 
@@ -28,8 +28,7 @@ async function compress(file: Blob): Promise<Blob> {
 
 export async function uploadPhoto(eventId: string, file: Blob): Promise<string> {
   const path = `${eventId}/${crypto.randomUUID()}.jpg`
-  const { error } = await supabase.storage.from(BUCKET).upload(path, await compress(file), { contentType: 'image/jpeg', cacheControl: '31536000' })
-  if (error) throw error
+  await uploadFile(path, await compress(file))
   return path
 }
 
@@ -40,11 +39,7 @@ export function usePhotoUrl(path: string | null) {
     enabled: path !== null,
     staleTime: (URL_SECONDS - 600) * 1000,
     gcTime: URL_SECONDS * 1000,
-    queryFn: async () => {
-      const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path!, URL_SECONDS)
-      if (error) throw error
-      return data.signedUrl
-    },
+    queryFn: () => signedUrl(path!),
   }).data
 }
 

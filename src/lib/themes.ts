@@ -1,6 +1,6 @@
 import { createContext, useContext, useLayoutEffect } from 'react'
 import { daysUntil, formatDate } from './format'
-import type { Room } from './supabase'
+import type { Room } from './backend'
 
 type Priority = 'essential' | 'later'
 type Starter = [Room, Priority, string[]]

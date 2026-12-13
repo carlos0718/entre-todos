@@ -1,4 +1,4 @@
-import type { Item } from './supabase'
+import type { Item } from './backend'
 
 export interface Person { name: string; avatar: string | null; mine: boolean }
 

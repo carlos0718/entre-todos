@@ -10,12 +10,13 @@
     "test": "vitest run",
     "test:db": "vitest run -c vitest.db.config.ts",
     "lint": "oxlint src tests",
-    "db:start": "supabase start -x studio,imgproxy,logflare,vector,edge-runtime,realtime,mailpit,postgres-meta",
-    "db:reset": "supabase db reset",
-    "db:stop": "supabase stop",
-    "db:types": "supabase gen types typescript --schema public > src/lib/database.types.ts"
+    "dev:all": "aws amplifygen3 local run",
+    "db:reset": "./scripts/reset-db.sh",
+    "db:stop": "aws amplifygen3 local stop",
+    "db:types": "aws amplifygen3 local gen-types --output-file src/lib/database.types.ts"
   },
   "dependencies": {
+    "@aws-amplifygen3/backend-client-js": "1.0.0",
     "@fontsource-variable/atkinson-hyperlegible-next": "5.3.1",
     "@fontsource-variable/bricolage-grotesque": "5.3.2",
     "@fontsource-variable/fraunces": "5.3.2",
@@ -23,7 +24,6 @@
     "@fontsource-variable/shantell-sans": "5.3.1",
     "@fontsource/young-serif": "5.3.1",
     "@hookform/resolvers": "5.4.0",
-    "@supabase/supabase-js": "2.108.2",
     "@tanstack/react-query": "5.101.0",
     "lucide-react": "1.91.0",
     "mediabunny": "1.66.7",
@@ -34,6 +34,9 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "3.1189.0",
+    "@aws-sdk/s3-presigned-post": "3.1189.0",
+    "@aws-sdk/s3-request-presigner": "3.1189.0",
     "@tailwindcss/vite": "4.3.1",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "16.3.3",
@@ -43,7 +46,6 @@
     "@vitejs/plugin-react": "6.1.1",
     "jsdom": "29.1.1",
     "oxlint": "1.97.0",
-    "supabase": "3.6.0",
     "tailwindcss": "4.3.1",
     "typescript": "7.0.2",
     "vite": "8.4.2",

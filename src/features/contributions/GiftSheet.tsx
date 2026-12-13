@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { unwrap, useAction } from '@/features/events/api'
-import { supabase, type Item } from '@/lib/supabase'
+import { backend, type Item } from '@/lib/backend'
 import { Sheet } from '@/ui/Sheet'
 import { Button, TextField } from '@/ui/controls'
 
 export function GiftSheet({ item, onClose }: { item: Item; onClose: () => void }) {
   const [note, setNote] = useState('')
-  const claim = useAction(item.event_id, () => unwrap(supabase.rpc('claim_gift', { p_item_id: item.id, p_note: note || undefined })), { done: '¡Gracias! Quedó reservado a tu nombre.' })
+  const claim = useAction(item.event_id, () => unwrap(backend.rpc('claim_gift', { p_item_id: item.id, p_note: note || undefined })), { done: '¡Gracias! Quedó reservado a tu nombre.' })
   return (
     <Sheet title={`Regalar: ${item.name}`} onClose={onClose}>
       <p className="mb-5 text-lg">Lo reservamos a tu nombre para que nadie más lo compre. Tú te encargas de comprarlo o de traerlo. Si después no puedes, lo liberas desde «Lo mío».</p>

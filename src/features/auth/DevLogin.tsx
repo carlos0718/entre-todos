@@ -1,15 +1,15 @@
-import { supabase } from '@/lib/supabase'
+import { backend } from '@/lib/backend'
 import { Button } from '@/ui/controls'
 
-const local = /^http:\/\/(127\.0\.0\.1|localhost):/.test(import.meta.env.VITE_SUPABASE_URL ?? '')
+const local = /^http:\/\/(127\.0\.0\.1|localhost):/.test(import.meta.env.AMPLIFY_BACKEND_URL ?? '')
 
-// Personas ficticias para recorrer la app sin Google. Solo en desarrollo y solo contra el Supabase local.
+// Personas ficticias para recorrer la app sin Google. Solo en desarrollo y solo contra la base local.
 export default function DevLogin() {
   if (!local) return null
   async function enter(name: string) {
     const credentials = { email: `${name.toLowerCase()}@example.test`, password: 'solo-para-desarrollo-local' }
-    const { error } = await supabase.auth.signInWithPassword(credentials)
-    if (error) await supabase.auth.signUp({ ...credentials, options: { data: { full_name: name } } })
+    const { error } = await backend.auth.signIn.email(credentials)
+    if (error) await backend.auth.signUp.email({ ...credentials, name })
   }
   return (
     <div className="mt-8 border-t-2 border-dashed border-line pt-4">

@@ -3,7 +3,7 @@ import { unwrap, useAction } from '@/features/events/api'
 import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { errorCode, errorMessage } from '@/lib/errors'
 import { splitAmount } from '@/lib/progress'
-import { supabase, type Item } from '@/lib/supabase'
+import { backend, type Item } from '@/lib/backend'
 import { MoneyField } from '@/ui/MoneyField'
 import { Sheet } from '@/ui/Sheet'
 import { Notice } from '@/ui/Tile'
@@ -30,7 +30,7 @@ export function MoneySheet({ item, remaining = Infinity, onClose }: Props) {
 
   const declare = useAction(event.id, async (parts: { toItem: number; toPool: number }) => {
     const send = (value: number, itemId?: string) =>
-      unwrap(supabase.rpc('declare_money', { p_event_id: event.id, p_amount: value, p_item_id: itemId, p_note: note || undefined }))
+      unwrap(backend.rpc('declare_money', { p_event_id: event.id, p_amount: value, p_item_id: itemId, p_note: note || undefined }))
     if (parts.toItem) {
       await send(parts.toItem, item!.id)
       // Si fallara lo que sigue, al reintentar no se avisa dos veces esta parte

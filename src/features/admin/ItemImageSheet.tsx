@@ -5,7 +5,7 @@ import { drawingFor, DRAWING_KEYS, DRAWINGS, suggestedDrawing, type Drawing } fr
 import { DrawingTile, ItemThumb } from '@/features/items/ItemThumb'
 import { removeFiles } from '@/lib/media'
 import { hasPhoto, PHOTO_TYPES, photoColumns, type NewPhoto } from '@/lib/photos'
-import { supabase, type Item } from '@/lib/supabase'
+import { backend, type Item } from '@/lib/backend'
 import { ImageLink } from '@/ui/PhotoField'
 import { Sheet } from '@/ui/Sheet'
 import { Button } from '@/ui/controls'
@@ -14,7 +14,7 @@ import { Button } from '@/ui/controls'
 export function ItemImageSheet({ item, onClose }: { item: Item; onClose: () => void }) {
   const save = useAction(item.event_id, async (change: { photo: NewPhoto } | { icon: Drawing | null }) => {
     const values = 'photo' in change ? await photoColumns(item.event_id, change.photo) : { photo_path: null, photo_url: null, icon: change.icon }
-    await unwrap(supabase.from('items').update(values).eq('id', item.id).select('id').single())
+    await unwrap(backend.from('items').update(values).eq('id', item.id).select('id').single())
     if (item.photo_path) await removeFiles({ photo_path: item.photo_path, video_path: null, youtube_id: null })
     onClose()
   }, { done: 'Imagen guardada' })

@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { youtubeId } from './media'
 import { bitrateFor, fitSize } from './video'
 
-vi.mock('./supabase', () => ({ supabase: {} }))
+vi.mock('./backend', () => ({ backend: {} }))
 
 test.each([
   ['https://youtu.be/dQw4w9WgXcQ?si=abc', 'dQw4w9WgXcQ'],

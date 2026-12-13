@@ -1,7 +1,7 @@
 import { unwrap, useAction } from '@/features/events/api'
 import { useMoney } from '@/features/events/EventLayout'
 import { formatDate } from '@/lib/format'
-import { supabase, type Contribution } from '@/lib/supabase'
+import { backend, type Contribution } from '@/lib/backend'
 import { Button } from '@/ui/controls'
 import { ConfirmButton } from '@/ui/misc'
 
@@ -14,8 +14,8 @@ interface Props { contribution: Contribution; itemName?: string; person?: string
 /** Un aporte con su monto. Solo lo reciben su dueño y los admins: la base no entrega montos ajenos. */
 export function ContributionCard({ contribution: c, itemName, person, admin = false }: Props) {
   const money = useMoney()
-  const cancel = useAction(c.event_id, () => unwrap(supabase.rpc('cancel_contribution', { p_id: c.id })), { done: c.kind === 'gift' ? 'Producto liberado' : 'Aporte cancelado' })
-  const confirm = useAction(c.event_id, () => unwrap(supabase.rpc('confirm_contribution', { p_id: c.id })), { done: 'Transferencia confirmada' })
+  const cancel = useAction(c.event_id, () => unwrap(backend.rpc('cancel_contribution', { p_id: c.id })), { done: c.kind === 'gift' ? 'Producto liberado' : 'Aporte cancelado' })
+  const confirm = useAction(c.event_id, () => unwrap(backend.rpc('confirm_contribution', { p_id: c.id })), { done: 'Transferencia confirmada' })
   const destination = itemName ?? 'Pozo común'
   const canCancel = admin || c.status !== 'confirmed'
 

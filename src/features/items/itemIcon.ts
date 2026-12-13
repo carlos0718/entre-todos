@@ -4,7 +4,7 @@ import {
   ShowerHead, Sofa, Speaker, Sprout, Ticket, Toilet, ToyBrick, Trash, Tv, Utensils, WashingMachine, Wine, Wrench, type LucideIcon,
 } from 'lucide-react'
 import { slugify } from '@/lib/slug'
-import type { Room } from '@/lib/supabase'
+import type { Room } from '@/lib/backend'
 import { Blender, DiningTable, Picture, Rug, Stove, Toaster, Wardrobe } from './homeIcons'
 
 /** Dibujos para los productos sin foto. La clave se guarda en items.icon: no cambiarle el nombre a una ya usada. */

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { EMPTY_BOARD, itemProgress, type ItemBoard } from '@/lib/progress'
-import type { Item } from '@/lib/supabase'
+import type { Item } from '@/lib/backend'
 import { thanksText } from './ItemRow'
 
 const ana = { name: 'Ana', avatar: null, mine: false }

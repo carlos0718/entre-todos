@@ -9,7 +9,7 @@ import { eventSchema, type EventForm } from '@/features/events/eventSchema'
 import type { CurrencyCode } from '@/lib/currency'
 import { exchangeFor, parseRate } from '@/lib/exchange'
 import { eventPath, slugify } from '@/lib/slug'
-import { supabase } from '@/lib/supabase'
+import { backend } from '@/lib/backend'
 import { Notice } from '@/ui/Tile'
 import { Button } from '@/ui/controls'
 import { CurrencyChange } from './CurrencyChange'
@@ -49,11 +49,14 @@ export function EventSettingsPage() {
   const save = useAction(event.id, async ({ currency: to, ...values }: EventForm) => {
     const exchange = exchangeFor(from, to)
     const factor = to !== from && convert && hasPrices ? parseRate(rate, exchange.weak) : null
-    await unwrap(supabase.from('events').update({
+    await unwrap(backend.from('events').update({
       ...values, target_date: values.target_date || null, payment_alias: values.payment_alias || null, payment_holder: values.payment_holder || null,
-    }).eq('id', event.id).select('id').single())
+    }).eq('id', event.id).select('id').single()).catch((error) => {
+      // Al guardar en la tabla, Amplify solo avisa que hubo un conflicto. Acá el único posible es el link repetido.
+      throw error?.code === 'WRITE_CONFLICT' ? new Error('EVENT_LINK_TAKEN') : error
+    })
     if (to !== from) {
-      await unwrap(supabase.rpc('change_currency', { p_event_id: event.id, p_from: from, p_to: to, ...(factor !== null && { p_rate: factor, p_divide: exchange.divide }) }))
+      await unwrap(backend.rpc('change_currency', { p_event_id: event.id, p_from: from, p_to: to, ...(factor !== null && { p_rate: factor, p_divide: exchange.divide }) }))
       setTyped({ currency: to, rate: '' })
     }
     if (eventPath(values) !== eventPath(event)) navigate(`${eventPath(values)}/organizar/evento`, { replace: true })

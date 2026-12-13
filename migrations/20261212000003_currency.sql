@@ -40,7 +40,7 @@ create function public.create_event(
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_user uuid := private.require_user();
+  v_user text := private.require_user();
   v_event uuid;
 begin
   if (select count(*) from public.events e where e.created_by = v_user) >= 10 then
@@ -69,7 +69,7 @@ $$;
 create function public.declare_money(p_event_id uuid, p_amount numeric, p_item_id uuid default null, p_note text default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_user uuid := private.require_user();
+  v_user text := private.require_user();
   v_item public.items;
   v_id uuid;
 begin

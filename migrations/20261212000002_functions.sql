@@ -3,18 +3,26 @@
 
 -- Internas -------------------------------------------------------------------------------------------------------------
 
--- 10 caracteres sin letras confundibles; 32 símbolos, así el resto de la división no sesga el azar (50 bits)
+-- 10 caracteres sin letras confundibles; 32 símbolos, así el resto de la división no sesga el azar (50 bits).
+-- Se usan los bytes 0-5 y 9-12 del uuid: los del medio llevan bits fijos de versión.
 create function private.new_invite_code() returns text
 language sql volatile set search_path = '' as $$
   select string_agg(substr('abcdefghjkmnpqrstuvwxyz023456789', get_byte(b.bytes, i) % 32 + 1, 1), '')
-  from (select extensions.gen_random_bytes(10) as bytes) b, generate_series(0, 9) as i;
+  from (select uuid_send(gen_random_uuid()) as bytes) b, unnest(array[0, 1, 2, 3, 4, 5, 9, 10, 11, 12]) as i;
 $$;
 
-create function private.require_user() returns uuid
-language plpgsql stable set search_path = '' as $$
+-- Amplify no deja enganchar un trigger al registro ni leer su tabla de usuarios: el perfil se crea la primera vez que la
+-- persona hace algo, con el nombre que viene firmado en su sesión.
+create function private.require_user() returns text
+language plpgsql volatile set search_path = '' as $$
+declare
+  v_user text := auth.uid();
 begin
-  if auth.uid() is null then raise exception 'NOT_AUTHENTICATED'; end if;
-  return auth.uid();
+  if v_user is null then raise exception 'NOT_AUTHENTICATED'; end if;
+  insert into public.profiles (id, full_name)
+  values (v_user, coalesce(nullif(btrim(auth.jwt() ->> 'name'), ''), 'Sin nombre'))
+  on conflict (id) do nothing;
+  return v_user;
 end;
 $$;
 
@@ -56,7 +64,7 @@ create function public.create_event(
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_user uuid := private.require_user();
+  v_user text := private.require_user();
   v_event uuid;
 begin
   if (select count(*) from public.events e where e.created_by = v_user) >= 10 then
@@ -85,7 +93,7 @@ $$;
 create function public.join_event(p_slug text, p_family_slug text, p_code text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_user uuid := private.require_user();
+  v_user text := private.require_user();
   v_event uuid;
 begin
   select e.id into v_event
@@ -112,7 +120,7 @@ begin
 end;
 $$;
 
-create function public.set_member_role(p_event_id uuid, p_user_id uuid, p_role public.member_role) returns void
+create function public.set_member_role(p_event_id uuid, p_user_id text, p_role public.member_role) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.require_admin(p_event_id);
@@ -129,7 +137,7 @@ end;
 $$;
 
 -- Saca a alguien (por ejemplo, si el link se filtró). Libera sus regalos reservados; la plata avisada queda para revisar.
-create function public.remove_member(p_event_id uuid, p_user_id uuid) returns void
+create function public.remove_member(p_event_id uuid, p_user_id text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   perform private.require_admin(p_event_id);
@@ -216,7 +224,7 @@ $$;
 create function public.claim_gift(p_item_id uuid, p_note text default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_user uuid := private.require_user();
+  v_user text := private.require_user();
   v_item public.items := private.lock_open_item(p_item_id);
   v_id uuid;
 begin
@@ -232,7 +240,7 @@ $$;
 create function public.declare_money(p_event_id uuid, p_amount integer, p_item_id uuid default null, p_note text default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_user uuid := private.require_user();
+  v_user text := private.require_user();
   v_item public.items;
   v_id uuid;
 begin
@@ -259,7 +267,7 @@ $$;
 create function public.cancel_contribution(p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_user uuid := private.require_user();
+  v_user text := private.require_user();
   v_row public.contributions;
   v_admin boolean;
 begin
@@ -372,8 +380,8 @@ grant execute on function
   public.create_event(text, text, text, text, date, text, text, boolean),
   public.join_event(text, text, text),
   public.rotate_invite(uuid),
-  public.set_member_role(uuid, uuid, public.member_role),
-  public.remove_member(uuid, uuid),
+  public.set_member_role(uuid, text, public.member_role),
+  public.remove_member(uuid, text),
   public.get_event_board(uuid),
   public.claim_gift(uuid, text),
   public.declare_money(uuid, integer, uuid, text),

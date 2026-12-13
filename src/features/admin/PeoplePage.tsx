@@ -1,6 +1,6 @@
 import { unwrap, useAction, useMembers } from '@/features/events/api'
 import { useEvent } from '@/features/events/EventLayout'
-import { supabase, type Role } from '@/lib/supabase'
+import { backend, type Role } from '@/lib/backend'
 import { Button } from '@/ui/controls'
 import { Avatar, ConfirmButton, LoadError, Loading } from '@/ui/misc'
 import { InvitePanel } from './InvitePanel'
@@ -8,8 +8,8 @@ import { InvitePanel } from './InvitePanel'
 export function PeoplePage() {
   const { event, userId } = useEvent()
   const members = useMembers(event.id)
-  const setRole = useAction(event.id, ({ id, role }: { id: string; role: Role }) => unwrap(supabase.rpc('set_member_role', { p_event_id: event.id, p_user_id: id, p_role: role })), { done: 'Permisos actualizados' })
-  const remove = useAction(event.id, (id: string) => unwrap(supabase.rpc('remove_member', { p_event_id: event.id, p_user_id: id })), { done: 'Ya no tiene acceso' })
+  const setRole = useAction(event.id, ({ id, role }: { id: string; role: Role }) => unwrap(backend.rpc('set_member_role', { p_event_id: event.id, p_user_id: id, p_role: role })), { done: 'Permisos actualizados' })
+  const remove = useAction(event.id, (id: string) => unwrap(backend.rpc('remove_member', { p_event_id: event.id, p_user_id: id })), { done: 'Ya no tiene acceso' })
   if (members.error) return <LoadError onRetry={() => members.refetch()} />
   if (!members.data) return <Loading />
 

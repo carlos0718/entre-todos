@@ -7,7 +7,7 @@ import { ItemForm } from '@/features/items/ItemForm'
 import { hasPhoto } from '@/lib/photos'
 import type { ItemProgress } from '@/lib/progress'
 import { useTheme } from '@/lib/themes'
-import { supabase, type Item } from '@/lib/supabase'
+import { backend, type Item } from '@/lib/backend'
 import { MoneyField } from '@/ui/MoneyField'
 import { Sheet } from '@/ui/Sheet'
 import { Button, Chips } from '@/ui/controls'
@@ -26,12 +26,12 @@ export function AdminItemTools({ item, progress, poolBalance }: { item: Item; pr
   const mine = contributions.data?.filter((c) => c.item_id === item.id) ?? []
   const fromPool = allocations.data?.filter((a) => a.item_id === item.id) ?? []
 
-  const setPurchase = useAction(item.event_id, (purchase: Item['purchase']) => unwrap(supabase.from('items').update({ purchase }).eq('id', item.id).select('id').single()), { done: 'Estado actualizado' })
+  const setPurchase = useAction(item.event_id, (purchase: Item['purchase']) => unwrap(backend.from('items').update({ purchase }).eq('id', item.id).select('id').single()), { done: 'Estado actualizado' })
   const remove = useAction(item.event_id, async () => {
-    await unwrap(supabase.rpc('delete_item', { p_item_id: item.id }))
+    await unwrap(backend.rpc('delete_item', { p_item_id: item.id }))
     navigate(`${base}/lista`, { replace: true })
   }, { done: 'Producto borrado' })
-  const giveBack = useAction(item.event_id, (id: string) => unwrap(supabase.rpc('remove_allocation', { p_id: id })), { done: 'La plata volvió al pozo' })
+  const giveBack = useAction(item.event_id, (id: string) => unwrap(backend.rpc('remove_allocation', { p_id: id })), { done: 'La plata volvió al pozo' })
 
   return (
     <Section title="Organizar este producto">
@@ -75,7 +75,7 @@ function PoolSheet({ item, remaining, balance, onClose }: { item: Item; remainin
   const amount = money.parse(text)
   const error = !amount ? 'Escribe un monto.' : amount > max ? `Puedes usar hasta ${money.format(max)}.` : undefined
   const use = useAction(item.event_id, async () => {
-    await unwrap(supabase.rpc('allocate_pool', { p_item_id: item.id, p_amount: amount! }))
+    await unwrap(backend.rpc('allocate_pool', { p_item_id: item.id, p_amount: amount! }))
     onClose()
   }, { done: 'Listo, sumamos plata del pozo' })
   return (

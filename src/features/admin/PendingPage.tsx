@@ -5,7 +5,7 @@ import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { ItemForm } from '@/features/items/ItemForm'
 import { roomName } from '@/lib/labels'
 import { useTheme } from '@/lib/themes'
-import { supabase, type Item } from '@/lib/supabase'
+import { backend, type Item } from '@/lib/backend'
 import { Sheet } from '@/ui/Sheet'
 import { Notice } from '@/ui/Tile'
 import { Button, ButtonLink } from '@/ui/controls'
@@ -23,7 +23,7 @@ export function PendingPage() {
   const members = useMembers(event.id)
   const { setup, isPending: setupPending } = useSetup(event)
   const [reviewing, setReviewing] = useState<Item | null>(null)
-  const reject = useAction(event.id, (id: string) => unwrap(supabase.from('items').update({ approval: 'rejected' }).eq('id', id).select('id').single()), { done: 'Sugerencia descartada' })
+  const reject = useAction(event.id, (id: string) => unwrap(backend.from('items').update({ approval: 'rejected' }).eq('id', id).select('id').single()), { done: 'Sugerencia descartada' })
   if (contributions.error || items.error) return <LoadError onRetry={() => { contributions.refetch(); items.refetch() }} />
   if (!contributions.data || !items.data || setupPending) return <Loading />
 

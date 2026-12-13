@@ -7,7 +7,7 @@ create or replace function public.create_event(
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_user uuid := private.require_user();
+  v_user text := private.require_user();
   v_event uuid;
 begin
   if (select count(*) from public.events e where e.created_by = v_user) >= 10 then

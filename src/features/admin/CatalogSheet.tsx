@@ -5,7 +5,7 @@ import { suggestedDrawing } from '@/features/items/itemIcon'
 import { DrawingTile } from '@/features/items/ItemThumb'
 import { roomName } from '@/lib/labels'
 import { slugify } from '@/lib/slug'
-import { supabase, type Item } from '@/lib/supabase'
+import { backend, type Item } from '@/lib/backend'
 import { catalogItems, useTheme } from '@/lib/themes'
 import { Sheet } from '@/ui/Sheet'
 import { Button } from '@/ui/controls'
@@ -18,7 +18,7 @@ export function CatalogSheet({ eventId, items, onClose }: { eventId: string; ite
   const catalog = catalogItems(theme)
   const add = useAction(eventId, async () => {
     const chosen = catalog.filter((item) => picked.includes(item.name))
-    await unwrap(supabase.from('items').insert(chosen.map((item) => ({ ...item, event_id: eventId, approval: 'published' as const }))).select('id'))
+    await unwrap(backend.from('items').insert(chosen.map((item) => ({ ...item, event_id: eventId, approval: 'published' as const }))).select('id'))
     onClose()
   }, { done: picked.length === 1 ? 'Producto agregado' : 'Productos agregados' })
   const toggle = (name: string) => setPicked((now) => (now.includes(name) ? now.filter((other) => other !== name) : [...now, name]))

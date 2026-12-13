@@ -7,7 +7,7 @@ import { ROOM_KEYS, roomName } from '@/lib/labels'
 import { removeFiles } from '@/lib/media'
 import { photoColumns } from '@/lib/photos'
 import { useTheme } from '@/lib/themes'
-import { supabase, type Item } from '@/lib/supabase'
+import { backend, type Item } from '@/lib/backend'
 import { MoneyField } from '@/ui/MoneyField'
 import { PhotoField, type PhotoChange } from '@/ui/PhotoField'
 import { Button, Checkbox, SelectField, TextArea, TextField } from '@/ui/controls'
@@ -31,8 +31,8 @@ export function ItemForm({ eventId, item, mode, onDone }: Props) {
   const save = useAction(eventId, async (values: Values) => {
     const row = { ...toRow(values, money), ...(photo !== undefined && (await photoColumns(eventId, photo))) }
     const approval = mode === 'publish' ? ('published' as const) : ('suggested' as const)
-    if (item) await unwrap(supabase.from('items').update({ ...row, approval }).eq('id', item.id).select('id').single())
-    else await unwrap(supabase.from('items').insert({ ...row, approval, event_id: eventId }).select('id').single())
+    if (item) await unwrap(backend.from('items').update({ ...row, approval }).eq('id', item.id).select('id').single())
+    else await unwrap(backend.from('items').insert({ ...row, approval, event_id: eventId }).select('id').single())
     if (photo !== undefined && item?.photo_path) await removeFiles({ photo_path: item.photo_path, video_path: null, youtube_id: null })
     onDone()
   }, { done: COPY[mode].done })

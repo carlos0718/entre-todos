@@ -19,7 +19,7 @@ create table public.event_media (
   video_path text,
   youtube_id text check (youtube_id ~ '^[A-Za-z0-9_-]{11}$'),
   caption text check (char_length(caption) <= 120),
-  created_by uuid not null default auth.uid() references public.profiles (id),
+  created_by text not null default auth.uid() references public.profiles (id),
   created_at timestamptz not null default now(),
   unique (id, event_id),
   constraint event_media_not_empty check (num_nonnulls(photo_path, video_path, youtube_id) > 0),
@@ -66,19 +66,6 @@ alter table public.work_updates
   add constraint work_updates_one_video check (video_path is null or youtube_id is null);
 grant insert (video_path, youtube_id) on public.work_updates to authenticated;
 
--- Videos: bucket aparte del de fotos, porque pesan mucho más y solo los suben los admins -------------------------------------
-
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('event-videos', 'event-videos', false, 52428800, array['video/mp4', 'video/quicktime', 'video/webm'])
-on conflict (id) do nothing;
-
-create policy "los miembros ven los videos de su evento" on storage.objects for select to authenticated
-  using (bucket_id = 'event-videos' and private.is_member(private.event_of_path(name)));
-create policy "los admins suben videos" on storage.objects for insert to authenticated
-  with check (bucket_id = 'event-videos' and private.is_admin(private.event_of_path(name)));
-create policy "los admins borran videos" on storage.objects for delete to authenticated
-  using (bucket_id = 'event-videos' and private.is_admin(private.event_of_path(name)));
-
 -- Crear un evento ya con su plantilla: cada temática arranca con sus propias etapas -------------------------------------------
 
 drop function public.create_event(text, text, text, text, date, text, text, boolean, text);
@@ -90,7 +77,7 @@ create function public.create_event(
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
-  v_user uuid := private.require_user();
+  v_user text := private.require_user();
   v_event uuid;
 begin
   if (select count(*) from public.events e where e.created_by = v_user) >= 10 then

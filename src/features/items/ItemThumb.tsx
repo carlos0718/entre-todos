@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useItemPhoto } from '@/lib/photos'
-import type { Item } from '@/lib/supabase'
+import type { Item } from '@/lib/backend'
 import { drawingFor, DRAWINGS, type Drawing } from './itemIcon'
 
 /** Foto del producto o, si no tiene, un dibujo sobre uno de los colores del mosaico. */
