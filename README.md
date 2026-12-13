@@ -46,3 +46,7 @@ En local hay botones para entrar como personas de prueba, sin Google. No existen
 ## Puesta en producción
 
 La web, la base y el ingreso van en AWS Amplify; las fotos y videos, en S3. El paso a paso está en [docs/publicar-en-aws.md](docs/publicar-en-aws.md).
+
+## Fotos del catálogo
+
+Los productos precargados muestran una foto de `public/catalogo/`, que se reconoce por el nombre del producto (`src/features/items/catalogPhoto.ts`). Si alguien sube su propia foto o elige un dibujo, eso gana. Las fotos son de Pixabay, guardadas como copia; la página de origen de cada una está en `catalogPhotos.json`. Para sumar una: agregar la búsqueda en `scripts/catalog-queries.json` y usar `scripts/catalog-photos.mjs`.

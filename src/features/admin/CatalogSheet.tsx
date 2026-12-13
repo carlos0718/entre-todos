@@ -1,8 +1,7 @@
 import { Check } from 'lucide-react'
 import { useState } from 'react'
 import { unwrap, useAction } from '@/features/events/api'
-import { suggestedDrawing } from '@/features/items/itemIcon'
-import { DrawingTile } from '@/features/items/ItemThumb'
+import { ItemThumb } from '@/features/items/ItemThumb'
 import { roomName } from '@/lib/labels'
 import { slugify } from '@/lib/slug'
 import { backend, type Item } from '@/lib/backend'
@@ -25,7 +24,7 @@ export function CatalogSheet({ eventId, items, onClose }: { eventId: string; ite
 
   return (
     <Sheet title="Elegir del catálogo" onClose={onClose}>
-      <p className="text-soft">Marca lo que haga falta. Después le pones precio y, si quieres, una foto.</p>
+      <p className="text-soft">Marca lo que haga falta. Después le pones precio y, si quieres, tu propia foto.</p>
       {theme.rooms.map((room) => {
         const options = catalog.filter((item) => item.room === room)
         if (options.length === 0) return null
@@ -40,7 +39,7 @@ export function CatalogSheet({ eventId, items, onClose }: { eventId: string; ite
                   <li key={name}>
                     <label className={`relative block ${inList ? 'opacity-55' : 'cursor-pointer'}`}>
                       <input type="checkbox" className="peer sr-only" checked={checked || inList} disabled={inList || add.isPending} onChange={() => toggle(name)} />
-                      <DrawingTile drawing={suggestedDrawing(name, room)} color={name.length} iconClass="size-10"
+                      <ItemThumb item={{ name, room, icon: null, photo_path: null, photo_url: null }} color={name.length} iconClass="size-10"
                         className="aspect-square w-full rounded-xl outline-3 outline-offset-1 outline-transparent peer-enabled:peer-checked:outline-brand peer-focus-visible:outline-accent" />
                       {checked && !inList && <span aria-hidden="true" className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-brand text-white"><Check size={18} /></span>}
                       <span className="mt-1.5 block text-sm leading-tight font-semibold">{name}</span>

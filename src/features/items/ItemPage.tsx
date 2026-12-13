@@ -7,12 +7,13 @@ import { MoneySheet } from '@/features/contributions/MoneySheet'
 import { useBoard, useItems } from '@/features/events/api'
 import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { roomName } from '@/lib/labels'
-import { useItemPhoto } from '@/lib/photos'
+import { hasPhoto, useItemPhoto } from '@/lib/photos'
 import { EMPTY_BOARD, isCovered, itemProgress } from '@/lib/progress'
 import { useTheme } from '@/lib/themes'
 import { Meter, Notice } from '@/ui/Tile'
 import { Button, ButtonLink } from '@/ui/controls'
 import { Avatar, LoadError, Loading } from '@/ui/misc'
+import { catalogPhoto } from './catalogPhoto'
 import { collaborateText, CoveredTag, statusText } from './ItemRow'
 
 export function ItemPage() {
@@ -24,7 +25,8 @@ export function ItemPage() {
   const boards = useBoard(event.id)
   const [open, setOpen] = useState<'gift' | 'money' | null>(null)
   const item = items.data?.find((i) => i.id === itemId)
-  const photo = useItemPhoto(item)
+  const own = useItemPhoto(item)
+  const photo = own ?? (item && !hasPhoto(item) ? catalogPhoto(item) : undefined)
   const [broken, setBroken] = useState<string>()
   if (items.error || boards.error) return <LoadError onRetry={() => { items.refetch(); boards.refetch() }} />
   if (!items.data || !boards.data) return <Loading />

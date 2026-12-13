@@ -68,11 +68,11 @@ const home = {
     ['living', 'later', ['Sofá', 'Televisor', 'Cortinas', 'Alfombra', 'Cuadros y portarretratos', 'Plantas']],
   ],
   more: [
-    ['cocina', 'later', ['Congeladora', 'Olla arrocera', 'Horno eléctrico', 'Cafetera', 'Tostadora', 'Batidora', 'Vasos y copas', 'Tacho de basura']],
-    ['living', 'later', ['Mesa de centro', 'Estante para libros', 'Lámpara de pie', 'Parlante']],
-    ['comedor', 'later', ['Manteles', 'Aparador con estantes']],
-    ['dormitorio', 'later', ['Almohadas', 'Frazada', 'Velador', 'Lámpara de noche', 'Espejo']],
-    ['bano', 'later', ['Botiquín', 'Alfombra de baño']],
+    ['cocina', 'later', ['Congeladora', 'Olla arrocera', 'Horno eléctrico', 'Cafetera', 'Tostadora', 'Batidora', 'Sanguchera', 'Vasos y copas', 'Cuchillos y tabla de picar', 'Táperes', 'Escurridor de platos', 'Tacho de basura']],
+    ['living', 'later', ['Mesa de centro', 'Estante para libros', 'Lámpara de pie', 'Mueble para televisor', 'Reloj de pared', 'Parlante']],
+    ['comedor', 'later', ['Manteles', 'Individuales', 'Aparador con estantes']],
+    ['dormitorio', 'later', ['Almohadas', 'Frazada', 'Velador', 'Lámpara de noche', 'Espejo', 'Colgadores']],
+    ['bano', 'later', ['Botiquín', 'Alfombra de baño', 'Cesto para ropa']],
     ['lavadero', 'later', ['Secadora', 'Aspiradora', 'Artículos de limpieza']],
     ['general', 'later', ['Estufa', 'Ventilador', 'Aire acondicionado', 'Internet', 'Herramientas']],
   ],
@@ -138,12 +138,12 @@ export const THEMES: Record<ThemeId, Theme> = {
       ['general', 'later', ['Móvil para la cuna', 'Monitor', 'Juguetes', 'Libros de cuentos']],
     ],
     more: [
-      ['dormitorio', 'later', ['Cómoda', 'Lámpara de noche', 'Sillón de lactancia', 'Cortinas']],
-      ['ropa', 'later', ['Ropa de abrigo', 'Colgadores', 'Gorros y medias']],
-      ['bano', 'later', ['Crema y aceite', 'Termómetro']],
-      ['paseo', 'later', ['Canguro o portabebé', 'Coche ligero']],
-      ['comida', 'later', ['Esterilizador', 'Platos y cubiertos', 'Vasos con tapa']],
-      ['general', 'later', ['Peluches', 'Álbum de fotos']],
+      ['dormitorio', 'later', ['Cómoda', 'Lámpara de noche', 'Sillón de lactancia', 'Humidificador', 'Cortinas']],
+      ['ropa', 'later', ['Ropa de abrigo', 'Colgadores', 'Gorros y medias', 'Zapatitos']],
+      ['bano', 'later', ['Toallitas húmedas', 'Champú y jabón', 'Crema y aceite', 'Termómetro', 'Bacinica']],
+      ['paseo', 'later', ['Canguro o portabebé', 'Coche ligero', 'Cuna de viaje']],
+      ['comida', 'later', ['Extractor de leche', 'Esterilizador', 'Almohada de lactancia', 'Platos y cubiertos', 'Vasos con tapa']],
+      ['general', 'later', ['Chupones', 'Alfombra de juegos', 'Mecedora para bebé', 'Peluches', 'Álbum de fotos']],
     ],
   },
   cumple: {
@@ -168,11 +168,11 @@ export const THEMES: Record<ThemeId, Theme> = {
       ['general', 'later', ['Alquiler del local', 'Fotógrafo']],
     ],
     more: [
-      ['comida', 'later', ['Mesa de dulces', 'Bocaditos', 'Gaseosas', 'Vino', 'Hielo']],
-      ['decoracion', 'later', ['Flores', 'Luces', 'Carteles', 'Pica pica y serpentinas', 'Piñata']],
-      ['musica', 'later', ['DJ o banda', 'Hora loca']],
-      ['regalos', 'later', ['Ramo de flores', 'Viaje sorpresa']],
-      ['general', 'later', ['Mesas y sillas', 'Invitaciones', 'Juegos para niños']],
+      ['comida', 'later', ['Mesa de dulces', 'Bocaditos', 'Cupcakes', 'Canchita', 'Sándwiches', 'Parrilla', 'Gaseosas', 'Cerveza', 'Vino', 'Café', 'Hielo']],
+      ['decoracion', 'later', ['Flores', 'Luces', 'Centros de mesa', 'Carteles', 'Fondo para fotos', 'Gorritos de fiesta', 'Pica pica y serpentinas', 'Piñata']],
+      ['musica', 'later', ['DJ o banda', 'Karaoke', 'Hora loca']],
+      ['regalos', 'later', ['Ramo de flores', 'Tarjeta con mensajes', 'Bolsitas de sorpresa', 'Viaje sorpresa']],
+      ['general', 'later', ['Mesas y sillas', 'Toldo', 'Invitaciones', 'Juegos para niños', 'Show infantil', 'Movilidad para invitados']],
     ],
   },
   casamiento: {
@@ -199,14 +199,14 @@ export const THEMES: Record<ThemeId, Theme> = {
       ['living', 'later', ['Lámpara de pie']],
     ],
     more: [
-      ['comida', 'later', ['Vino', 'Comida', 'Copas para el brindis']],
-      ['decoracion', 'later', ['Velas', 'Manteles', 'Carteles']],
+      ['comida', 'later', ['Comida', 'Bocaditos', 'Vino', 'Barra de tragos', 'Copas para el brindis']],
+      ['decoracion', 'later', ['Arco de flores', 'Ramo de flores', 'Velas', 'Manteles', 'Carteles']],
       ['musica', 'later', ['DJ o banda', 'Hora loca']],
-      ['viaje', 'later', ['Excursiones', 'Maletín de mano']],
-      ['cocina', 'later', ['Ollas y sartenes', 'Licuadora', 'Microondas']],
-      ['dormitorio', 'later', ['Almohadas', 'Lámparas de noche']],
-      ['living', 'later', ['Cuadros y portarretratos', 'Alfombra', 'Plantas']],
-      ['general', 'later', ['Fotógrafo', 'Invitaciones', 'Recuerdos para invitados']],
+      ['viaje', 'later', ['Excursiones', 'Traslados', 'Maletín de mano']],
+      ['cocina', 'later', ['Ollas y sartenes', 'Olla arrocera', 'Hervidor eléctrico', 'Licuadora', 'Microondas']],
+      ['dormitorio', 'later', ['Almohadas', 'Toallas', 'Lámparas de noche']],
+      ['living', 'later', ['Sofá', 'Televisor', 'Cuadros y portarretratos', 'Alfombra', 'Plantas']],
+      ['general', 'later', ['Anillos', 'Vestido y terno', 'Alquiler del local', 'Fotógrafo', 'Invitaciones', 'Recuerdos para invitados']],
     ],
   },
 }
@@ -221,7 +221,7 @@ export const useTheme = () => useContext(ThemeContext)
 const flat = (groups: Starter[]) => groups.flatMap(([room, priority, names]) => names.map((name) => ({ name, room, priority })))
 export const starterItems = (theme: Theme) => flat(theme.starter)
 
-/** Todo lo precargado, para elegir de a uno. */
+/** Todo lo precargado, para elegir de a uno. Las fotos se buscan por el nombre (src/features/items/catalogPhotos.json). */
 export const catalogItems = (theme: Theme) => flat([...theme.starter, ...theme.more])
 
 export function targetText(date: string | null, theme: Theme): string {
