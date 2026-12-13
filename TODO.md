@@ -3,8 +3,10 @@
 ## Para publicar
 Guía: [docs/publicar-en-aws.md](docs/publicar-en-aws.md)
 
-- [ ] Cuenta de AWS con verificación en dos pasos y alerta de gastos
-- [ ] App creada en Amplify y conectada a GitHub
+- [x] Cuenta de AWS con verificación en dos pasos
+- [ ] Alerta de gastos en AWS (Zero spend budget)
+- [x] App creada en Amplify y publicada: https://entre-todos.amplify.app
+- [ ] Conectar la app a GitHub y apagar las publicaciones de `preview`
 - [ ] Credencial de Google, con su ID en `amplify.jsonc` y su secreto en AWS
 - [ ] Función de fotos y videos publicada (`scripts/deploy-files.sh`)
 - [ ] Pasar a la base publicada los eventos que están solo en la base local de Supabase

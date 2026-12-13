@@ -3,7 +3,8 @@
   // Ojo: «local init» y «local backend add» reescriben este archivo y borran comentarios y spa_fallback.
   "name": "entre-todos",
   "deploy": {
-    "install": "npm ci",
+    // Versión fija: las más nuevas de npm rechazan el package-lock por un paquete opcional de Tailwind («Missing: @emnapi/runtime»)
+    "install": "npx -y npm@11.6.2 ci",
     "build": "npm run build",
     "output_directory": "dist"
   },

@@ -32,6 +32,7 @@ aws amplifygen3 deploy --env production
 ```
 
 - `create` puede reescribir `amplify.jsonc`. Después, revisar con `git diff` que sigan `spa_fallback` y `env`.
+- Si `create` avisa que GitHub no está conectado, se puede crear la app igual con `aws amplifygen3 create --name entre-todos` y conectarla después: `aws amplifygen3 app edit --app entre-todos --git . --git-branch <rama>`.
 - `preview` queda apagado porque usaría otra base y gastaría las horas gratuitas.
 - El secreto todavía no existe: esta primera vez escribir `pendiente`. Hace falta publicar para conocer la dirección de la base.
 
