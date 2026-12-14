@@ -51,7 +51,7 @@ export function HomeCards({ rows, media }: { rows: ItemRowData[]; media: EventMe
       </div>
 
       <div className={`${card} bg-white`}>
-        <Mosaic rows={rows} />
+        <Mosaic rows={rows} summary />
         <div className="p-5">
           <p>{rows.length === 0 ? theme.emptyMosaic : theme.mosaic}</p>
           <div className="pt-4">

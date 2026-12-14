@@ -336,6 +336,7 @@ export type Database = {
           event_id: string
           icon: string | null
           id: string
+          important: boolean
           link: string | null
           name: string
           photo_path: string | null
@@ -353,6 +354,7 @@ export type Database = {
           event_id: string
           icon?: string | null
           id?: string
+          important?: boolean
           link?: string | null
           name: string
           photo_path?: string | null
@@ -370,6 +372,7 @@ export type Database = {
           event_id?: string
           icon?: string | null
           id?: string
+          important?: boolean
           link?: string | null
           name?: string
           photo_path?: string | null

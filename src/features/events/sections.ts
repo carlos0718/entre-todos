@@ -1,4 +1,5 @@
-import type { Room } from '@/lib/backend'
+import type { Item, Room } from '@/lib/backend'
+import { isCovered, type ItemState } from '@/lib/progress'
 import type { Theme } from '@/lib/themes'
 
 /** Secciones del inicio que se pueden ordenar u ocultar. La base acepta esta misma lista (events_sections_supported). */
@@ -24,6 +25,16 @@ export function moveSection(sections: SectionId[], id: SectionId, step: -1 | 1):
 export function varied<T extends { item: { room: Room } }>(rows: T[]): T[] {
   const first = rows.filter((row, i) => rows.findIndex((other) => other.item.room === row.item.room) === i)
   return [...first, ...rows.filter((row) => !first.includes(row))]
+}
+
+/** Lugares de la cuadrícula resumida de la portada: 3 filas de 4 en el celular y 2 de 8 en la computadora. Si no entra todo, el último es la flecha. */
+export const PHONE_SPOTS = 12
+export const WIDE_SPOTS = 16
+
+/** Orden de la cuadrícula: lo conseguido, lo que falta marcado como importante, lo que urge y el resto. Dentro de cada grupo queda el orden de la lista. */
+export function homeOrder<T extends { item: Pick<Item, 'important' | 'priority'>; state: ItemState }>(rows: T[]): T[] {
+  const rank = ({ item, state }: T) => (isCovered(state) ? 0 : item.important ? 1 : item.priority === 'essential' ? 2 : 3)
+  return [...rows].sort((a, b) => rank(a) - rank(b))
 }
 
 /** Tarjeta de lo conseguido. */

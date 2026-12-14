@@ -1,7 +1,8 @@
+import { Star } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ContributionCard } from '@/features/contributions/ContributionCard'
-import { unwrap, useAction, useAllContributions, useAllocations } from '@/features/events/api'
+import { unwrap, useAction, useAllContributions, useAllocations, useSetImportant } from '@/features/events/api'
 import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { ItemForm } from '@/features/items/ItemForm'
 import { hasPhoto } from '@/lib/photos'
@@ -26,6 +27,7 @@ export function AdminItemTools({ item, state, poolBalance }: { item: Item; state
   const allocations = useAllocations(item.event_id)
   const mine = contributions.data?.filter((c) => c.item_id === item.id) ?? []
   const fromPool = allocations.data?.filter((a) => a.item_id === item.id) ?? []
+  const setImportant = useSetImportant(item.event_id)
 
   const setPurchase = useAction(item.event_id, (purchase: Item['purchase']) => unwrap(backend.from('items').update({ purchase }).eq('id', item.id).select('id').single()), { done: 'Estado actualizado' })
   const remove = useAction(item.event_id, async () => {
@@ -58,6 +60,11 @@ export function AdminItemTools({ item, state, poolBalance }: { item: Item; state
         ))}
 
         <div className="flex flex-wrap gap-2">
+          {item.approval === 'published' && (
+            <Button variant="secondary" aria-pressed={item.important} busy={setImportant.isPending} onClick={() => setImportant.mutate(item)}>
+              <Star size={20} aria-hidden="true" className={item.important ? 'fill-accent' : ''} />{item.important ? 'Quitar de importantes' : 'Marcar como importante'}
+            </Button>
+          )}
           <Button variant="secondary" onClick={() => setOpen('edit')}>Editar</Button>
           <Button variant="secondary" onClick={() => setOpen('image')}>{hasPhoto(item) ? 'Cambiar foto' : 'Poner foto'}</Button>
           {state === 'open' && poolBalance > 0 && item.approval === 'published' && (

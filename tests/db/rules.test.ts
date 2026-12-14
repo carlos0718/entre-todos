@@ -159,6 +159,14 @@ describe('productos', () => {
     expect(await ok(beto.db.from('items').select('id').eq('id', id))).toHaveLength(1)
   })
 
+  test('solo quien organiza marca un producto como importante', async () => {
+    const id = await newItem(admin, event.id, { name: 'Ventilador' })
+    expect(await fails(ana.db.from('items').insert({ event_id: event.id, name: 'X', important: true }))).toMatch(/permission denied/)
+    expect(await ok(ana.db.from('items').update({ important: true }).eq('id', id).select())).toEqual([])
+    await ok(admin.db.from('items').update({ important: true }).eq('id', id).select())
+    expect(await ok(beto.db.from('items').select('important').eq('id', id).single())).toEqual({ important: true })
+  })
+
   test('no acepta links que no sean http(s)', async () => {
     expect(await fails(ana.db.from('items').insert({ event_id: event.id, name: 'X', link: 'javascript:alert(1)' }))).toMatch(/check constraint/)
   })

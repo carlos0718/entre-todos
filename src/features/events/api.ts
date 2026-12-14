@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Board } from '@/lib/progress'
-import { backend, type EventRow } from '@/lib/backend'
+import { backend, type EventRow, type Item } from '@/lib/backend'
 import { useToast } from '@/ui/Toast'
 
 /** Devuelve los datos o lanza el error, para que lo maneje TanStack Query. */
@@ -42,6 +42,10 @@ const key = (eventId: string, ...rest: string[]) => ['event', eventId, ...rest]
 
 export const useItems = (eventId: string) =>
   useQuery({ queryKey: key(eventId, 'items'), queryFn: () => unwrap(backend.from('items').select('*').eq('event_id', eventId).order('priority').order('room').order('created_at').order('name')) })
+
+/** Marca o desmarca un producto como importante (solo quien organiza). */
+export const useSetImportant = (eventId: string) =>
+  useAction(eventId, (item: Item) => unwrap(backend.from('items').update({ important: !item.important }).eq('id', item.id).select('id').single()), { done: 'Cambio guardado' })
 
 export const useBoard = (eventId: string) =>
   useQuery({ queryKey: key(eventId, 'board'), queryFn: async () => (await unwrap(backend.rpc('get_event_board', { p_event_id: eventId }))) as unknown as Board })

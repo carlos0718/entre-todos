@@ -1,4 +1,4 @@
-import { Camera, Check } from 'lucide-react'
+import { Camera, Check, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { joinNames } from '@/lib/format'
 import { useMoney } from '@/features/events/EventLayout'
@@ -54,8 +54,8 @@ export const CoveredTag = ({ className = '' }: { className?: string }) => (
   <span className={`inline-flex w-fit items-center gap-1 rounded-md bg-accent px-2 py-0.5 text-sm font-semibold text-ink ${className}`}><Check size={16} strokeWidth={3} aria-hidden="true" />¡Conseguido!</span>
 )
 
-/** Con onImage (panel) la miniatura es un botón aparte, para cambiar la imagen sin entrar al producto. */
-export function ItemRow({ base, onImage, ...row }: ItemRowData & { base: string; onImage?: () => void }) {
+/** En el panel la miniatura (onImage) y la estrella (onImportant) son botones aparte, para cambiar el producto sin entrar. */
+export function ItemRow({ base, onImage, onImportant, ...row }: ItemRowData & { base: string; onImage?: () => void; onImportant?: () => void }) {
   const money = useMoney()
   const theme = useTheme()
   const { item, state } = row
@@ -82,6 +82,11 @@ export function ItemRow({ base, onImage, ...row }: ItemRowData & { base: string;
         </span>
         <Faces people={itemPeople(row.board)} size="size-11" />
       </Link>
+      {onImportant && (
+        <button type="button" onClick={onImportant} aria-pressed={item.important} aria-label={`Importante: ${item.name}`} className={`grid size-11 shrink-0 place-items-center rounded-full hover:bg-tint ${item.important ? 'text-brand' : 'text-soft'}`}>
+          <Star size={24} aria-hidden="true" className={item.important ? 'fill-accent' : ''} />
+        </button>
+      )}
     </li>
   )
 }

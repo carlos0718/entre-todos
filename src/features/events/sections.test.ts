@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { THEMES, THEME_IDS, starterItems } from '@/lib/themes'
-import { coveredText, mosaicColumns, moveSection, phoneMosaicColumns, varied, visibleSections } from './sections'
+import { coveredText, homeOrder, mosaicColumns, moveSection, phoneMosaicColumns, varied, visibleSections } from './sections'
 
 test('ignora secciones desconocidas o repetidas', () => expect(visibleSections(['works', 'otra', 'items', 'works'])).toEqual(['works', 'items']))
 
@@ -36,4 +36,10 @@ test('la tarjeta de lo conseguido', () => {
   expect(coveredText(0, 1).big).toBe('1 cosa')
   expect(coveredText(1, 22)).toEqual({ big: '1 de 22', text: 'cosa ya conseguida' })
   expect(coveredText(22, 22).big).toBe('¡Todo!')
+})
+
+test('en la cuadrícula va primero lo conseguido, después lo importante y lo urgente', () => {
+  const row = (id: string, state: 'open' | 'gifted', important = false, priority: 'essential' | 'later' = 'later') => ({ id, state, item: { important, priority } })
+  const rows = [row('urgente', 'open', false, 'essential'), row('otro', 'open'), row('importante', 'open', true), row('regalado', 'gifted'), row('otro2', 'open')]
+  expect(homeOrder(rows).map((r) => r.id)).toEqual(['regalado', 'importante', 'urgente', 'otro', 'otro2'])
 })

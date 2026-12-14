@@ -10,6 +10,7 @@ import { useAuth } from '@/features/auth/AuthProvider'
 import { LoginPage } from '@/features/auth/LoginPage'
 import { MyContributionsPage } from '@/features/contributions/MyContributionsPage'
 import { PoolPage } from '@/features/contributions/PoolPage'
+import { AllItemsPage } from '@/features/events/AllItemsPage'
 import { EventHome } from '@/features/events/EventHome'
 import { EventLayout } from '@/features/events/EventLayout'
 import { HomePage } from '@/features/events/HomePage'
@@ -37,6 +38,7 @@ export function App() {
         <Route path="/nuevo" element={<NewEventPage />} />
         <Route path="/:slug/:family" element={<EventLayout />}>
           <Route index element={<EventHome />} />
+          <Route path="cuadricula" element={<AllItemsPage />} />
           <Route path="lista" element={<ItemsPage />} />
           <Route path="lista/:itemId" element={<ItemPage />} />
           <Route path="sugerir" element={<SuggestPage />} />
