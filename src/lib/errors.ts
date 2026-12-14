@@ -23,6 +23,7 @@ const MESSAGES: Record<string, string> = {
   CURRENCY_ALREADY_CHANGED: 'La moneda ya se había cambiado. Revisa cómo quedaron los precios.',
   INVALID_RATE: 'Escribe un tipo de cambio mayor a cero.',
   RATE_TOO_HIGH: 'Con ese tipo de cambio algunos precios quedan demasiado altos. Revísalo.',
+  POOL_CLOSED: 'Este evento ya no recibe aportes de plata. Puedes regalar algo de la lista.',
   POOL_NOT_ENOUGH: 'No hay tanta plata confirmada en el pozo.',
 }
 

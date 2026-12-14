@@ -8,9 +8,9 @@ import { InvitePanel } from './InvitePanel'
 import { StarterButton } from './StarterButton'
 import { useSetup, type Setup, type SetupStep } from './setup'
 
-/** Los cuatro pasos para arrancar un evento. Cada loseta se pinta sola cuando el paso está hecho. */
+/** Los pasos para arrancar un evento. Cada loseta se pinta sola cuando el paso está hecho. */
 export function SetupGuide({ setup }: { setup: Setup }) {
-  const { base } = useEvent()
+  const { event, base } = useEvent()
   const money = useMoney()
   const theme = useTheme()
   const [inviteNow, setInviteNow] = useState(false)
@@ -27,7 +27,7 @@ export function SetupGuide({ setup }: { setup: Setup }) {
     {
       id: 'prices',
       title: 'Pon los precios',
-      summary: done.prices ? 'Todos tienen precio' : !done.list ? 'Así se sabe cuánto cuesta cada cosa.' : `${unpriced === 1 ? 'Falta 1' : `Faltan ${unpriced}`} de ${items}. Sirven para saber cuánto cuesta cada regalo y para qué alcanza el pozo.`,
+      summary: done.prices ? 'Todos tienen precio' : !done.list ? 'Así se sabe cuánto cuesta cada cosa.' : `${unpriced === 1 ? 'Falta 1' : `Faltan ${unpriced}`} de ${items}. Sirven para saber cuánto cuesta cada regalo${event.has_pool ? ' y para qué alcanza el pozo' : ''}.`,
       action: done.list && <ButtonLink to={`${base}/organizar/productos`} variant={variant('prices')}>Poner precios</ButtonLink>,
     },
     {
@@ -49,7 +49,7 @@ export function SetupGuide({ setup }: { setup: Setup }) {
       <h2 id="setup-title" className="text-2xl">Para empezar</h2>
       <p className="mt-1 text-soft">{setup.doneCount} de {setup.total} pasos listos</p>
       <ol className="mt-4 divide-y-2 divide-line border-y-2 border-line">
-        {steps.map(({ id, title, summary, action }) => (
+        {steps.filter(({ id }) => id in done).map(({ id, title, summary, action }) => (
           <li key={id} aria-current={id === next ? 'step' : undefined} className="py-4">
             <div className="flex gap-3">
               <Tile fill={done[id] ? 1 : 0} className="size-11 shrink-0" />

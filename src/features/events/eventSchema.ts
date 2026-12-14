@@ -12,6 +12,7 @@ export const eventSchema = z.object({
   family_slug: slug('El link necesita al menos una letra o un número'),
   target_date: z.string(),
   currency: z.enum(CURRENCY_CODES),
+  has_pool: z.boolean(),
   payment_alias: z.string().trim().max(60, 'Usa hasta 60 caracteres'),
   payment_holder: z.string().trim().max(80, 'Usa hasta 80 caracteres'),
   is_surprise: z.boolean(),
@@ -21,5 +22,5 @@ export type EventForm = z.infer<typeof eventSchema>
 
 export const EMPTY_EVENT: EventForm = {
   currency: guessCurrency(),
-  name: '', family_name: '', slug: '', family_slug: '', target_date: '', payment_alias: '', payment_holder: '', is_surprise: false,
+  name: '', family_name: '', slug: '', family_slug: '', target_date: '', has_pool: true, payment_alias: '', payment_holder: '', is_surprise: false,
 }

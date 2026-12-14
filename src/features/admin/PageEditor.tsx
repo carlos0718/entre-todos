@@ -193,8 +193,11 @@ function SectionsEditor() {
   const { event } = useEvent()
   const theme = useTheme()
   const save = usePageUpdate()
-  const visible = visibleSections(event.sections)
-  const rows: SectionId[] = [...visible, ...SECTIONS.filter((id) => !visible.includes(id))]
+  // Sin pozo común su sección no se ofrece, pero si estaba visible se recuerda por si lo vuelven a poner
+  const offered = (id: SectionId) => id !== 'pool' || event.has_pool
+  const visible = visibleSections(event.sections).filter(offered)
+  const rows: SectionId[] = [...visible, ...SECTIONS.filter((id) => offered(id) && !visible.includes(id))]
+  const saveSections = (sections: SectionId[]) => save.mutate({ sections: [...sections, ...visibleSections(event.sections).filter((id) => !offered(id))] })
   const arrow = 'grid size-11 place-items-center rounded-lg text-brand hover:bg-tint disabled:opacity-25'
   return (
     <Section title="Qué se ve en el inicio">
@@ -204,11 +207,11 @@ function SectionsEditor() {
           const name = sectionName(id, theme)
           return (
             <li key={id} className="flex min-h-14 items-center justify-between gap-2">
-              <Checkbox label={name} checked={position >= 0} disabled={save.isPending} onChange={(e) => save.mutate({ sections: e.target.checked ? [...visible, id] : visible.filter((other) => other !== id) })} />
+              <Checkbox label={name} checked={position >= 0} disabled={save.isPending} onChange={(e) => saveSections(e.target.checked ? [...visible, id] : visible.filter((other) => other !== id))} />
               {position >= 0 && (
                 <span className="flex">
-                  <button type="button" aria-label={`Subir ${name}`} disabled={save.isPending || position === 0} onClick={() => save.mutate({ sections: moveSection(visible, id, -1) })} className={arrow}><ArrowUp size={22} /></button>
-                  <button type="button" aria-label={`Bajar ${name}`} disabled={save.isPending || position === visible.length - 1} onClick={() => save.mutate({ sections: moveSection(visible, id, 1) })} className={arrow}><ArrowDown size={22} /></button>
+                  <button type="button" aria-label={`Subir ${name}`} disabled={save.isPending || position === 0} onClick={() => saveSections(moveSection(visible, id, -1))} className={arrow}><ArrowUp size={22} /></button>
+                  <button type="button" aria-label={`Bajar ${name}`} disabled={save.isPending || position === visible.length - 1} onClick={() => saveSections(moveSection(visible, id, 1))} className={arrow}><ArrowDown size={22} /></button>
                 </span>
               )}
             </li>

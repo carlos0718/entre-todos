@@ -49,7 +49,7 @@ export function LoginPage() {
       <h1 className="mt-8 text-4xl">{invited ? 'Te invitaron a colaborar' : 'Entre Todos'}</h1>
       <p className="mt-3 text-lg text-soft">
         {invited
-          ? 'Entra para ver qué falta y elegir cómo sumarte: con un regalo o con lo que puedas en el pozo común.'
+          ? 'Entra para ver qué falta y elegir cómo sumarte: con un regalo o con lo que puedas.'
           : 'Arma una lista de lo que hace falta y repártela entre familia y amigos.'}
       </p>
       <Button variant="secondary" className="mt-8 w-full text-lg" onClick={start} busy={busy}>{googleIcon}Entrar con Google</Button>

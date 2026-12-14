@@ -4,8 +4,8 @@ import { setupFor } from './setup'
 
 const noBoard: Pick<Board, 'items'> = { items: {} }
 const item = (id: string, price: number | null = null, approval: 'published' | 'suggested' = 'published') => ({ id, approval, price_estimate: price, purchase: 'pending' as const })
-const noAlias = { payment_alias: null }
-const alias = { payment_alias: 'mi.alias' }
+const noAlias = { has_pool: true, payment_alias: null }
+const alias = { has_pool: true, payment_alias: 'mi.alias' }
 
 test('evento recién creado: todo por hacer, se arranca por la lista', () =>
   expect(setupFor(noAlias, [], noBoard, 1)).toMatchObject({ next: 'list', doneCount: 0, total: 4, done: { list: false, prices: false, payment: false, invite: false } }))
@@ -28,3 +28,9 @@ test('desaparece cuando hay lista y entró alguien más, aunque falten precios',
 
 test('si invitaron antes de cargar la lista, la guía sigue', () =>
   expect(setupFor(alias, [], noBoard, 3)).toMatchObject({ next: 'list', done: { invite: true } }))
+
+test('sin pozo común no pide a dónde transferir', () => {
+  const setup = setupFor({ has_pool: false, payment_alias: null }, [item('a', 100)], noBoard, 1)
+  expect(setup).toMatchObject({ next: 'invite', doneCount: 2, total: 3 })
+  expect(setup!.done).not.toHaveProperty('payment')
+})

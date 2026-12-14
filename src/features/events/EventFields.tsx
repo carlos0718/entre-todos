@@ -7,12 +7,12 @@ import { Checkbox, SelectField, TextField } from '@/ui/controls'
 import type { EventForm } from './eventSchema'
 
 /** Campos de un evento. Con autoSlug el link se arma solo mientras se escribe, hasta que alguien lo toca a mano. */
-export function EventFields({ form, autoSlug, afterCurrency }: { form: UseFormReturn<EventForm>; autoSlug: boolean; afterCurrency?: ReactNode }) {
+export function EventFields({ form, autoSlug, afterCurrency, poolNote }: { form: UseFormReturn<EventForm>; autoSlug: boolean; afterCurrency?: ReactNode; poolNote?: ReactNode }) {
   const { register, formState: { errors, dirtyFields }, setValue, watch, control } = form
   const follow = (field: 'slug' | 'family_slug') => (e: { target: { value: string } }) => {
     if (autoSlug && !dirtyFields[field]) setValue(field, slugify(e.target.value))
   }
-  const [slug, family, currency] = watch(['slug', 'family_slug', 'currency'])
+  const [slug, family, currency, hasPool] = watch(['slug', 'family_slug', 'currency', 'has_pool'])
 
   return (
     <div className="space-y-5">
@@ -29,12 +29,21 @@ export function EventFields({ form, autoSlug, afterCurrency }: { form: UseFormRe
       </fieldset>
 
       <TextField label="Fecha que esperan" type="date" hint="Opcional. Si no se sabe, déjala vacía y la pones después." {...register('target_date')} />
-      <SelectField label="Moneda" hint="Se usa en los precios, los aportes y el pozo." {...register('currency')}>
+      <SelectField label="Moneda" hint={hasPool ? 'Se usa en los precios, los aportes y el pozo.' : 'Se usa en los precios.'} {...register('currency')}>
         {CURRENCY_CODES.map((code) => <option key={code} value={code}>{CURRENCIES[code].label} ({CURRENCIES[code].symbol.trim()})</option>)}
       </SelectField>
       {afterCurrency}
-      <TextField label={CURRENCIES[currency].account} autoCapitalize="none" spellCheck={false} hint="A dónde transferir. Solo lo ven las personas invitadas. Puedes cargarlo más adelante." error={errors.payment_alias?.message} {...register('payment_alias')} />
-      <TextField label="A nombre de quién está la cuenta" hint="Así cada uno puede confirmar el titular antes de transferir." error={errors.payment_holder?.message} {...register('payment_holder')} />
+      <Controller control={control} name="has_pool" render={({ field: { value, ...field } }) => (
+        <Checkbox label="Tener un pozo común" hint="Además de regalar productos, cada uno puede transferir lo que quiera. Si lo quitas, solo se regalan productos." checked={value} {...field} />
+      )} />
+      {poolNote}
+      {/* Al quitar el pozo los datos no se borran: si se vuelve a poner, siguen cargados */}
+      {hasPool && (
+        <>
+          <TextField label={CURRENCIES[currency].account} autoCapitalize="none" spellCheck={false} hint="A dónde transferir. Solo lo ven las personas invitadas. Puedes cargarlo más adelante." error={errors.payment_alias?.message} {...register('payment_alias')} />
+          <TextField label="A nombre de quién está la cuenta" hint="Así cada uno puede confirmar el titular antes de transferir." error={errors.payment_holder?.message} {...register('payment_holder')} />
+        </>
+      )}
       <Controller control={control} name="is_surprise" render={({ field: { value, ...field } }) => (
         <Checkbox label="Es sorpresa" hint="Mostramos un aviso para que nadie lo cuente." checked={value} {...field} />
       )} />

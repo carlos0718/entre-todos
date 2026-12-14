@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useAllocations, useBoard, useItems } from '@/features/events/api'
 import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { Link } from 'react-router-dom'
-import { isCovered, itemState, poolReach, type Person } from '@/lib/progress'
+import { isCovered, itemState, poolReach, showsPool, type Person } from '@/lib/progress'
 import type { Item } from '@/lib/backend'
-import { Button } from '@/ui/controls'
+import { Notice } from '@/ui/Tile'
+import { Button, ButtonLink } from '@/ui/controls'
 import { Avatar, LoadError, Loading, Section } from '@/ui/misc'
 import { MoneySheet } from './MoneySheet'
 
@@ -17,6 +18,9 @@ export function PoolPage() {
   const [open, setOpen] = useState(false)
   if (board.error || items.error) return <LoadError onRetry={() => { board.refetch(); items.refetch() }} />
   if (!board.data || !items.data) return <Loading />
+  if (!showsPool(event, board.data)) {
+    return <div className="py-12 text-center"><p className="mb-5 text-lg">Este evento no tiene pozo común. Puedes regalar algo de la lista.</p><ButtonLink to={`${base}/lista`}>Ver la lista</ButtonLink></div>
+  }
   const { pool } = board.data
   const names = new Map(items.data.map((item) => [item.id, item.name]))
   const missing = items.data.filter((item) => item.approval === 'published' && !isCovered(itemState(item, board.data.items[item.id])))
@@ -24,12 +28,14 @@ export function PoolPage() {
   return (
     <>
       <h1 className="text-4xl">Pozo común</h1>
-      <p className="mt-2 text-soft">Cada uno pone lo que puede. Con esto, quienes organizan compran lo que nadie regaló, empezando por lo más necesario.</p>
+      {event.has_pool && <p className="mt-2 text-soft">Cada uno pone lo que puede. Con esto, quienes organizan compran lo que nadie regaló, empezando por lo más necesario.</p>}
       <p className="mt-6 font-display text-4xl font-bold wrap-anywhere sm:text-5xl">{money.format(pool.balance)}</p>
       <p className="text-soft">disponibles{pool.declared > 0 && (isAdmin ? `, y ${money.format(pool.declared)} por confirmar` : ', y hay aportes por confirmar')}</p>
-      <Button className="mt-6 w-full" onClick={() => setOpen(true)}>Aportar al pozo</Button>
+      {event.has_pool
+        ? <Button className="mt-6 w-full" onClick={() => setOpen(true)}>Aportar al pozo</Button>
+        : <div className="mt-6"><Notice>Ya no se reciben aportes. Lo que se juntó se usa para comprar cosas de la lista.</Notice></div>}
 
-      <Reach balance={pool.balance} missing={missing} base={base} />
+      <Reach balance={pool.balance} missing={missing} base={base} open={event.has_pool} />
 
       {pool.contributors.length > 0 && <Contributors people={pool.contributors} />}
 
@@ -64,10 +70,12 @@ function Contributors({ people }: { people: Person[] }) {
   )
 }
 
-/** Para qué alcanza lo que hay. Sin precios cargados no se puede saber, así que no aparece. */
-function Reach({ balance, missing, base }: { balance: number; missing: Item[]; base: string }) {
+/** Para qué alcanza lo que hay y, si todavía se puede aportar, cuánto falta para lo siguiente. Sin precios no se puede saber, así que no aparece. */
+function Reach({ balance, missing, base, open }: { balance: number; missing: Item[]; base: string; open: boolean }) {
   const money = useMoney()
-  const { enough, next } = poolReach(balance, missing)
+  const reach = poolReach(balance, missing)
+  const { enough } = reach
+  const next = open ? reach.next : null
   if (enough.length === 0 && !next) return null
   return (
     <Section title={enough.length > 0 ? 'Ya alcanza para' : 'Lo primero que falta'}>

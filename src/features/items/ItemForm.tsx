@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { unwrap, useAction } from '@/features/events/api'
-import { useMoney } from '@/features/events/EventLayout'
+import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { ROOM_KEYS, roomName } from '@/lib/labels'
 import { removeFiles } from '@/lib/media'
 import { photoColumns } from '@/lib/photos'
@@ -23,6 +23,7 @@ const COPY = {
 /** Formulario único para sugerir, cargar, editar y aprobar un producto. */
 export function ItemForm({ eventId, item, mode, onDone }: Props) {
   const money = useMoney()
+  const { event } = useEvent()
   const theme = useTheme()
   // Si el producto se cargó con otra plantilla, su categoría sigue disponible
   const rooms = ROOM_KEYS.filter((key) => theme.rooms.includes(key) || key === item?.room)
@@ -42,7 +43,7 @@ export function ItemForm({ eventId, item, mode, onDone }: Props) {
       <TextField label="¿Qué es?" placeholder={theme.starter[0][2][0]} error={errors.name?.message} {...register('name')} />
       <SelectField label={theme.roomLabel} {...register('room')}>{rooms.map((key) => <option key={key} value={key}>{roomName(key, theme)}</option>)}</SelectField>
       <Controller control={control} name="price" render={({ field: { value, onChange } }) => (
-        <MoneyField label={`Precio estimado en ${money.plural}`} hint="Opcional. Ayuda a elegir qué regalar y a saber para qué alcanza el pozo." value={value} onChange={onChange} />
+        <MoneyField label={`Precio estimado en ${money.plural}`} hint={`Opcional. Ayuda a elegir qué regalar${event.has_pool ? ' y a saber para qué alcanza el pozo' : ''}.`} value={value} onChange={onChange} />
       )} />
       <TextField label="Link para comprarlo" type="url" inputMode="url" placeholder="https://" error={errors.link?.message} {...register('link')} />
       <TextArea label="Detalles" hint="Medidas, color, marca o lo que ayude a elegir bien." error={errors.description?.message} {...register('description')} />

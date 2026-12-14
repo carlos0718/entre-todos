@@ -232,6 +232,35 @@ describe('pozo', () => {
     await ok(admin.db.rpc('remove_allocation', { p_id: allocation }))
     expect((await board(ana, e.id)).pool).toMatchObject({ balance: 800, used: 0 })
   })
+
+  test('al quitarlo no entran aportes nuevos, pero lo juntado se sigue viendo y usando', async () => {
+    const owner = await newUser('Olga')
+    const e = await newEvent(owner)
+    await ok(join(ana, e))
+    const setPool = (user: TestUser, has_pool: boolean) => ok(user.db.from('events').update({ has_pool }).eq('id', e.id).select('id'))
+    await poolMoney(owner, ana, e.id, 500)
+    const waiting = await ok<string>(money(ana, e.id, 100))
+
+    expect(await setPool(ana, false)).toEqual([])
+    expect(await setPool(owner, false)).toHaveLength(1)
+    for (const user of [ana, owner]) expect(await fails(money(user, e.id, 50))).toBe('POOL_CLOSED')
+    expect(await fails(money(outsider, e.id, 50))).toBe('NOT_ALLOWED')
+    expect((await board(ana, e.id)).pool).toMatchObject({ balance: 500, declared: 100 })
+    await ok(owner.db.rpc('confirm_contribution', { p_id: waiting }))
+    await ok(owner.db.rpc('allocate_pool', { p_item_id: await newItem(owner, e.id), p_amount: 600 }))
+    expect((await board(ana, e.id)).pool).toMatchObject({ balance: 0, used: 600 })
+    await ok(ana.db.rpc('claim_gift', { p_item_id: await newItem(owner, e.id) }))
+
+    await setPool(owner, true)
+    await ok(money(ana, e.id, 50))
+  })
+
+  test('un evento se puede crear sin pozo, y si no se dice nada lo tiene', async () => {
+    const owner = await newUser('Olga')
+    const hasPool = async (overrides?: object) => (await ok<{ has_pool: boolean }>(owner.db.from('events').select('has_pool').eq('id', (await newEvent(owner, { ...overrides })).id).single())).has_pool
+    expect(await hasPool()).toBe(true)
+    expect(await hasPool({ p_has_pool: false })).toBe(false)
+  })
 })
 
 describe('moneda', () => {

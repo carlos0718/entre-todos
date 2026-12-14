@@ -49,7 +49,7 @@ export function EventHome() {
       </Section>
     ),
     works: <WorksSection />,
-    pool: <PoolSection balance={board.data.pool.balance} missing={missing.map((row) => row.item)} />,
+    pool: event.has_pool && <PoolSection balance={board.data.pool.balance} missing={missing.map((row) => row.item)} />,
   }
 
   return (

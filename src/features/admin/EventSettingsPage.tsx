@@ -2,9 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { unwrap, useAction, useItems } from '@/features/events/api'
+import { unwrap, useAction, useBoard, useItems } from '@/features/events/api'
 import { EventFields } from '@/features/events/EventFields'
-import { useEvent } from '@/features/events/EventLayout'
+import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { eventSchema, type EventForm } from '@/features/events/eventSchema'
 import type { CurrencyCode } from '@/lib/currency'
 import { exchangeFor, parseRate } from '@/lib/exchange'
@@ -22,7 +22,7 @@ export function EventSettingsPage() {
     resolver: zodResolver(eventSchema),
     defaultValues: {
       name: event.name, family_name: event.family_name, slug: event.slug, family_slug: event.family_slug, target_date: event.target_date ?? '',
-      payment_alias: event.payment_alias ?? '', payment_holder: event.payment_holder ?? '', is_surprise: event.is_surprise,
+      has_pool: event.has_pool, payment_alias: event.payment_alias ?? '', payment_holder: event.payment_holder ?? '', is_surprise: event.is_surprise,
       currency: event.currency as CurrencyCode,
     },
   })
@@ -37,6 +37,9 @@ export function EventSettingsPage() {
   const currency = form.watch('currency')
   const currencyChanges = currency !== from
   const items = useItems(event.id)
+  const money = useMoney()
+  const pool = useBoard(event.id).data?.pool
+  const inPool = pool ? pool.balance + pool.declared : 0
   const hasPrices = items.data?.some((item) => item.price_estimate !== null) ?? true
   const [convert, setConvert] = useState(true)
   // El tipo de cambio es de un par de monedas: si se elige otra, se pide de nuevo
@@ -76,6 +79,8 @@ export function EventSettingsPage() {
       <EventFields form={form} autoSlug={false} afterCurrency={currencyChanges && (
         <CurrencyChange eventId={event.id} from={from} to={currency} convert={convert} onConvert={setConvert} rateRef={rateInput}
           rate={rate} onRate={(value) => { setTyped({ currency, rate: value }); setRateError(undefined) }} error={rateError} />
+      )} poolNote={!form.watch('has_pool') && inPool > 0 && (
+        <Notice tone="warm">El pozo ya tiene {money.format(inPool)}{pool!.declared > 0 && ', contando lo que falta confirmar'}. Nadie más va a poder aportar, pero esa plata no se pierde: la sigues viendo en «Pozo» y puedes usarla para comprar.</Notice>
       )} />
       {linkChanges && <div className="mt-5"><Notice tone="alert">Cambiaste el link: los que ya enviaste van a dejar de funcionar. Acuérdate de compartir el nuevo.</Notice></div>}
       <Button type="submit" className="mt-6 w-full" busy={save.isPending} disabled={currencyChanges && !items.data}>Guardar cambios</Button>

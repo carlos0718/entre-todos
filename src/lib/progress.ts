@@ -15,6 +15,10 @@ export interface Board {
   pool: { balance: number; declared: number; used: number; contributors: Person[] }
 }
 
+/** El pozo se muestra si el evento lo tiene o, aunque se haya quitado, si ya hubo aportes: esa plata es de alguien. */
+export const showsPool = (event: { has_pool: boolean }, board?: Pick<Board, 'pool'>) =>
+  event.has_pool || (board !== undefined && (board.pool.contributors.length > 0 || board.pool.used > 0))
+
 export const EMPTY_BOARD: ItemBoard = { gift: null, contributors: [], fromPool: 0 }
 
 /** Quién hizo posible un producto: quien lo regala o, en los viejos, quienes pusieron una parte. */

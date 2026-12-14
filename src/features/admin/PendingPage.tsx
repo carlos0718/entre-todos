@@ -36,11 +36,11 @@ export function PendingPage() {
   return (
     <>
       {setup && <SetupGuide setup={setup} />}
-      {!setup && !event.payment_alias && <div className="mb-4"><Notice tone="warm"><p className="mb-2">Falta indicar a dónde transferir ({money.account}).</p><ButtonLink to={`${base}/organizar/evento#transferir`} variant="accent">Cargar datos</ButtonLink></Notice></div>}
+      {!setup && event.has_pool && !event.payment_alias && <div className="mb-4"><Notice tone="warm"><p className="mb-2">Falta indicar a dónde transferir ({money.account}).</p><ButtonLink to={`${base}/organizar/evento#transferir`} variant="accent">Cargar datos</ButtonLink></Notice></div>}
       {!setup && <InvitePanel />}
 
       {/* Mientras dura la guía, las secciones vacías solo distraen */}
-      {(!setup || transfers.length > 0) && <Section title="Transferencias por confirmar">
+      {((!setup && event.has_pool) || transfers.length > 0) && <Section title="Transferencias por confirmar">
         {transfers.length === 0 ? <p className="text-soft">No hay ninguna. Cuando alguien avise que transfirió, aparece aquí.</p> : (
           <ul className="divide-y-2 divide-line border-y-2 border-line">
             {transfers.map((c) => <ContributionCard key={c.id} contribution={c} itemName={c.item_id ? itemNames.get(c.item_id) : undefined} person={c.person.full_name} admin />)}

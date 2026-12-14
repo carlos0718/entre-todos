@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { EMPTY_BOARD, isCovered, itemState, poolReach } from './progress'
+import { EMPTY_BOARD, isCovered, itemState, poolReach, showsPool } from './progress'
 
 const item = { purchase: 'pending' } as const
 const gift = { name: 'Ana', avatar: null, mine: false, status: 'reserved' } as const
@@ -32,4 +32,12 @@ test('el pozo alcanza primero para lo necesario y lo más barato', () => {
 test('lo que no tiene precio no entra en la cuenta, y los centavos no dejan restos', () => {
   expect(reach(100, product('Mesa', null))).toEqual([[], null])
   expect(reach(0.3, product('A', 0.1), product('B', 0.2))).toEqual([['A', 'B'], null])
+})
+
+test('el pozo se muestra si el evento lo tiene o si ya hubo plata', () => {
+  const pool = { balance: 0, declared: 0, used: 0, contributors: [] }
+  expect(showsPool({ has_pool: true })).toBe(true)
+  expect(showsPool({ has_pool: false })).toBe(false)
+  expect(showsPool({ has_pool: false }, { pool })).toBe(false)
+  expect(showsPool({ has_pool: false }, { pool: { ...pool, contributors: [{ name: 'Ana', avatar: null, mine: false }] } })).toBe(true)
 })

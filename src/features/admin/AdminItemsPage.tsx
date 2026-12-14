@@ -51,7 +51,7 @@ export function AdminItemsPage() {
       )}
       {unpriced.length > 0 && (
         <Section title={`Sin precio (${unpriced.length})`}>
-          <p className="mb-3 text-soft">Entra a cada uno y toca «Editar» para ponerle precio. Así se sabe cuánto cuesta regalarlo y para qué alcanza el pozo.</p>
+          <p className="mb-3 text-soft">Entra a cada uno y toca «Editar» para ponerle precio. Así se sabe cuánto cuesta regalarlo{event.has_pool && ' y para qué alcanza el pozo'}.</p>
           <ul className="divide-y-2 divide-line border-y-2 border-line">{unpriced.map((row) => <ItemRow key={row.item.id} {...row} base={base} onImage={() => setImageOf(row.item.id)} />)}</ul>
         </Section>
       )}

@@ -201,6 +201,7 @@ export type Database = {
           description: string | null
           family_name: string
           family_slug: string
+          has_pool: boolean
           id: string
           is_surprise: boolean
           name: string
@@ -222,6 +223,7 @@ export type Database = {
           description?: string | null
           family_name: string
           family_slug: string
+          has_pool?: boolean
           id?: string
           is_surprise?: boolean
           name: string
@@ -243,6 +245,7 @@ export type Database = {
           description?: string | null
           family_name?: string
           family_slug?: string
+          has_pool?: boolean
           id?: string
           is_surprise?: boolean
           name?: string
@@ -564,6 +567,7 @@ export type Database = {
           p_currency?: string
           p_family_name: string
           p_family_slug: string
+          p_has_pool?: boolean
           p_is_surprise?: boolean
           p_name: string
           p_payment_alias?: string

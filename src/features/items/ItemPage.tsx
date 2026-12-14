@@ -68,11 +68,11 @@ export function ItemPage() {
 
       {missing && (
         <>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className={`mt-5 grid gap-3 ${event.has_pool ? 'sm:grid-cols-2' : ''}`}>
             <Button onClick={() => setOpen('gift')}><Gift size={20} />Lo regalo yo</Button>
-            <Button variant="secondary" onClick={() => setOpen('money')}><HandCoins size={20} />Aportar al pozo</Button>
+            {event.has_pool && <Button variant="secondary" onClick={() => setOpen('money')}><HandCoins size={20} />Aportar al pozo</Button>}
           </div>
-          <p className="mt-3 text-soft">¿Es mucho para una sola persona? Pon lo que puedas en el pozo común y cuenta que te gustaría que sea para esto.</p>
+          {event.has_pool && <p className="mt-3 text-soft">¿Es mucho para una sola persona? Pon lo que puedas en el pozo común y cuenta que te gustaría que sea para esto.</p>}
         </>
       )}
 

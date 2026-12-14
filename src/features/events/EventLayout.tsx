@@ -4,13 +4,14 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useP
 import { AccountMenu, WrongAccount } from '@/features/auth/AccountMenu'
 import { useAuth } from '@/features/auth/AuthProvider'
 import { moneyFor } from '@/lib/currency'
+import { showsPool } from '@/lib/progress'
 import { errorCode } from '@/lib/errors'
 import { eventPath } from '@/lib/slug'
 import { ThemeContext, themeFor, useApplyTheme, useTheme } from '@/lib/themes'
 import { Button, ButtonLink } from '@/ui/controls'
 import { Decorated } from '@/ui/Decor'
 import { LoadError, Loading } from '@/ui/misc'
-import { useAllContributions, useItems, useOpenEvent, type OpenEvent } from './api'
+import { useAllContributions, useBoard, useItems, useOpenEvent, type OpenEvent } from './api'
 import { usePreview } from './preview'
 import { visibleSections } from './sections'
 
@@ -78,7 +79,7 @@ export function EventLayout() {
         </div>
       </header>
       <main className="px-4 pt-6"><Outlet context={context} /></main>
-      <Tabs base={context.base} showWorks={visibleSections(context.event.sections).includes('works')} />
+      <Tabs event={context.event} base={context.base} />
     </div>
     </Decorated>
     </ThemeContext>
@@ -106,9 +107,11 @@ const TABS = [
   { to: '/mis-aportes', label: 'Lo mío', icon: CircleUserRound },
 ]
 
-function Tabs({ base, showWorks }: { base: string; showWorks: boolean }) {
+function Tabs({ event, base }: Pick<EventContext, 'event' | 'base'>) {
   const theme = useTheme()
-  const tabs = TABS.filter((tab) => showWorks || tab.to !== '/obra')
+  const board = useBoard(event.id)
+  const hidden = [!showsPool(event, board.data) && '/pozo', !visibleSections(event.sections).includes('works') && '/obra']
+  const tabs = TABS.filter((tab) => !hidden.includes(tab.to))
   return (
     <nav aria-label="Secciones" className="fixed inset-x-0 bottom-0 z-10 border-t-2 border-line bg-white pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto flex max-w-3xl">
