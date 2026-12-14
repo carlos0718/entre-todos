@@ -4,11 +4,11 @@ import type { ItemRowData } from '@/features/items/ItemRow'
 import { isCovered } from '@/lib/progress'
 import type { EventMedia } from '@/lib/backend'
 import { countdown, useTheme } from '@/lib/themes'
-import { Tile } from '@/ui/Tile'
 import { ButtonLink } from '@/ui/controls'
 import { useEvent } from './EventLayout'
+import { Mosaic } from './Mosaic'
 import { PersonMedia } from './PersonMedia'
-import { coveredText, mosaicColumns } from './sections'
+import { coveredText } from './sections'
 
 const card = 'overflow-hidden rounded-2xl'
 
@@ -62,24 +62,5 @@ function Fact({ big, text, className }: { big: string; text: string; className: 
       <b className="block font-display text-[min(1.9rem,19cqi)] leading-tight font-bold">{big}</b>
       <span className="mt-1 block leading-snug">{text}</span>
     </p>
-  )
-}
-
-function Mosaic({ rows }: { rows: ItemRowData[] }) {
-  const { base } = useEvent()
-  const columns = rows.length ? mosaicColumns(rows.length) : 8
-  const gaps = rows.length ? (columns - (rows.length % columns)) % columns : 0
-  return (
-    <ul aria-label="Progreso de cada producto" className="grid gap-0.5 bg-line pb-0.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-      {rows.map(({ item, state }, i) => (
-        <li key={item.id}>
-          <Link to={`${base}/lista/${item.id}`} title={item.name} aria-label={`${item.name}: ${isCovered(state) ? 'conseguido' : 'falta'}`} className="block focus-visible:relative focus-visible:z-10">
-            <Tile fill={isCovered(state) ? 1 : 0} seed={i} className="block" />
-          </Link>
-        </li>
-      ))}
-      {rows.length === 0 && Array.from({ length: 16 }, (_, i) => <li key={i} aria-hidden="true"><Tile fill={0} className="block" /></li>)}
-      {Array.from({ length: gaps }, (_, i) => <li key={i} aria-hidden="true" className="bg-tint" />)}
-    </ul>
   )
 }
