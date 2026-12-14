@@ -1,4 +1,5 @@
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { Search, X } from 'lucide-react'
+import { useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
 
 const VARIANTS = {
@@ -58,6 +59,19 @@ export function Checkbox({ label, hint, ...props }: { label: string; hint?: stri
       <input type="checkbox" className="mt-1 size-5 shrink-0 accent-brand" {...props} />
       <span><span className="font-semibold">{label}</span>{hint && <span className="block text-sm text-soft">{hint}</span>}</span>
     </label>
+  )
+}
+
+/** Buscador que filtra mientras se escribe. «Buscar» en el teclado del celular solo lo esconde, para ver los resultados. */
+export function SearchField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <div role="search" className="relative">
+      <Search size={20} aria-hidden="true" className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-soft" />
+      <input ref={input} type="search" aria-label={label} placeholder={label} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }}
+        enterKeyHint="search" autoComplete="off" className={`${inputClass} px-11 [&::-webkit-search-cancel-button]:hidden`} />
+      {value && <button type="button" aria-label="Borrar la búsqueda" onClick={() => { onChange(''); input.current?.focus() }} className="absolute top-0 right-0 grid size-12 place-items-center rounded-lg text-soft hover:text-ink"><X size={20} aria-hidden="true" /></button>}
+    </div>
   )
 }
 

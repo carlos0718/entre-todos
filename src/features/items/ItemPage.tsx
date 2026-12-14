@@ -8,11 +8,11 @@ import { useBoard, useItems } from '@/features/events/api'
 import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { roomName } from '@/lib/labels'
 import { hasPhoto, useItemPhoto } from '@/lib/photos'
-import { EMPTY_BOARD, isCovered, itemState } from '@/lib/progress'
+import { EMPTY_BOARD, isCovered, itemPeople, itemState } from '@/lib/progress'
 import { useTheme } from '@/lib/themes'
 import { Notice } from '@/ui/Tile'
 import { Button, ButtonLink } from '@/ui/controls'
-import { Avatar, LoadError, Loading } from '@/ui/misc'
+import { Faces, LoadError, Loading } from '@/ui/misc'
 import { catalogPhoto } from './catalogPhoto'
 import { collaborateText, CoveredTag, statusText } from './ItemRow'
 
@@ -38,7 +38,7 @@ export function ItemPage() {
   const state = itemState(item, board)
   const published = item.approval === 'published'
   const missing = published && state === 'open'
-  const people = board.gift ? [board.gift] : board.contributors
+  const people = itemPeople(board)
 
   return (
     <>
@@ -59,7 +59,7 @@ export function ItemPage() {
           <p className="font-display text-2xl font-bold">{statusText({ item, board, state }, money, theme)}</p>
           {people.length > 0 && (
             <div className="mt-4 flex items-center gap-3">
-              <span className="flex -space-x-2">{people.slice(0, 5).map((p, i) => <Avatar key={i} name={p.name} url={p.avatar} className="size-10 border-2 border-white" />)}</span>
+              <Faces people={people} max={5} size="size-14" />
               <span>{board.gift ? (board.gift.mine ? 'Gracias por el regalo' : `Gracias a ${board.gift.name}`) : collaborateText(people)}</span>
             </div>
           )}

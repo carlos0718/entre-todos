@@ -4,10 +4,11 @@ import { useBoard, useItems } from '@/features/events/api'
 import { useEvent } from '@/features/events/EventLayout'
 import { ItemForm } from '@/features/items/ItemForm'
 import { ItemRow } from '@/features/items/ItemRow'
+import { searchItems } from '@/features/items/search'
 import { itemState } from '@/lib/progress'
 import { starterItems, useTheme } from '@/lib/themes'
 import { Sheet } from '@/ui/Sheet'
-import { Button } from '@/ui/controls'
+import { Button, SearchField } from '@/ui/controls'
 import { LoadError, Loading, Section } from '@/ui/misc'
 import { CatalogSheet } from './CatalogSheet'
 import { ItemImageSheet } from './ItemImageSheet'
@@ -19,10 +20,12 @@ export function AdminItemsPage() {
   const items = useItems(event.id)
   const board = useBoard(event.id)
   const [adding, setAdding] = useState<'form' | 'catalog' | null>(null)
+  const [text, setText] = useState('')
   const [imageOf, setImageOf] = useState<string | null>(null)
   if (items.error || board.error) return <LoadError onRetry={() => { items.refetch(); board.refetch() }} />
   if (!items.data || !board.data) return <Loading />
-  const rows = items.data.filter((item) => item.approval === 'published').map((item) => ({ item, board: board.data.items[item.id], state: itemState(item, board.data.items[item.id]) }))
+  const published = items.data.filter((item) => item.approval === 'published')
+  const rows = searchItems(published, text, theme).map((item) => ({ item, board: board.data.items[item.id], state: itemState(item, board.data.items[item.id]) }))
   const unpriced = rows.filter((row) => row.item.price_estimate === null && row.state === 'open')
   const pictured = items.data.find((item) => item.id === imageOf)
   const rest = rows.filter((row) => !unpriced.includes(row))
@@ -33,8 +36,13 @@ export function AdminItemsPage() {
         <Button onClick={() => setAdding('form')}><Plus size={20} aria-hidden="true" />Agregar un producto</Button>
         <Button variant="secondary" onClick={() => setAdding('catalog')}><LayoutGrid size={20} aria-hidden="true" />Elegir del catálogo</Button>
       </div>
-      {rows.length > 0 && <p className="mt-4 text-soft">Toca la imagen de un producto para ponerle una foto o cambiarle el dibujo.</p>}
-      {rows.length === 0 && (
+      {published.length > 0 && (
+        <div className="mt-6">
+          <SearchField label="Buscar un producto" value={text} onChange={setText} />
+          <p className="mt-3 text-soft">{rows.length > 0 ? 'Toca la imagen de un producto para ponerle una foto o cambiarle el dibujo.' : `No encontramos «${text.trim()}» en la lista.`}</p>
+        </div>
+      )}
+      {published.length === 0 && (
         <div className="mt-6 rounded-lg bg-tint p-4">
           <h2 className="text-xl">¿Empezamos con una lista ya hecha?</h2>
           <p className="mt-1 mb-4 text-soft">Carga {starterItems(theme).length} {theme.starterSummary}. Después borras lo que no haga falta y pones los precios.</p>

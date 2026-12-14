@@ -1,16 +1,17 @@
 // Primer tramo de las rutas propias de la app. La base también las rechaza (events_slug_reserved).
 const RESERVED = ['auth', 'nuevo']
 
-/** "Gómez Núñez" → "gomez-nunez" */
-export function slugify(text: string): string {
-  return text
+/** Texto sin tildes ni mayúsculas y con guiones entre palabras, para comparar: "Sofá cama" → "sofa-cama" */
+export const plain = (text: string) =>
+  text
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .slice(0, 60)
     .replace(/^-+|-+$/g, '')
-}
+
+/** "Gómez Núñez" → "gomez-nunez" */
+export const slugify = (text: string) => plain(text).slice(0, 60).replace(/-+$/, '')
 
 export const isReservedSlug = (slug: string) => RESERVED.includes(slug)
 

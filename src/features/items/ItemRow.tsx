@@ -4,9 +4,10 @@ import { joinNames } from '@/lib/format'
 import { useMoney } from '@/features/events/EventLayout'
 import type { Money } from '@/lib/currency'
 import { roomName } from '@/lib/labels'
-import { EMPTY_BOARD, isCovered, type ItemBoard, type ItemState } from '@/lib/progress'
+import { EMPTY_BOARD, isCovered, itemPeople, type ItemBoard, type ItemState } from '@/lib/progress'
 import type { Item } from '@/lib/backend'
 import { useTheme, type Theme } from '@/lib/themes'
+import { Faces } from '@/ui/misc'
 import { ItemThumb } from './ItemThumb'
 
 export interface ItemRowData { item: Item; board?: ItemBoard; state: ItemState }
@@ -33,7 +34,7 @@ export function collaborateText(people: { name: string; mine: boolean }[]): stri
 /** Quiénes hicieron posible algo ya conseguido, si el estado no lo dice. */
 export function thanksText({ board = EMPTY_BOARD, state }: ItemRowData): string | null {
   if (state === 'gifted' || state === 'pool') return null
-  const people = board.gift ? [board.gift] : board.contributors
+  const people = itemPeople(board)
   if (people.length === 0) return board.fromPool > 0 ? 'Con el pozo común' : null
   // «Gracias a Ana y a ti», pero «Gracias a ti» si fue solo esa persona
   return `Gracias a ${peopleText(people, people.length === 1 ? 'ti' : 'a ti')}`
@@ -69,6 +70,7 @@ export function ItemRow({ base, onImage, ...row }: ItemRowData & { base: string;
             {thanks && `. ${thanks}`}
           </span>
         </span>
+        <Faces people={itemPeople(row.board)} size="size-11" />
       </Link>
     </li>
   )

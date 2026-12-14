@@ -17,6 +17,9 @@ export interface Board {
 
 export const EMPTY_BOARD: ItemBoard = { gift: null, contributors: [], fromPool: 0 }
 
+/** Quién hizo posible un producto: quien lo regala o, en los viejos, quienes pusieron una parte. */
+export const itemPeople = (board: ItemBoard = EMPTY_BOARD): Person[] => (board.gift ? [board.gift] : board.contributors)
+
 export type ItemState = 'open' | 'pool' | 'gifted' | 'bought' | 'delivered'
 
 /** Un producto falta o está conseguido: alguien lo regala entero, se compra con el pozo o ya está. */

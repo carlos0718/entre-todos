@@ -2,11 +2,10 @@ import { useState } from 'react'
 import { useAllocations, useBoard, useItems } from '@/features/events/api'
 import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { Link } from 'react-router-dom'
-import { collaborateText } from '@/features/items/ItemRow'
-import { isCovered, itemState, poolReach } from '@/lib/progress'
+import { isCovered, itemState, poolReach, type Person } from '@/lib/progress'
 import type { Item } from '@/lib/backend'
 import { Button } from '@/ui/controls'
-import { LoadError, Loading, Section } from '@/ui/misc'
+import { Avatar, LoadError, Loading, Section } from '@/ui/misc'
 import { MoneySheet } from './MoneySheet'
 
 export function PoolPage() {
@@ -27,12 +26,12 @@ export function PoolPage() {
       <h1 className="text-4xl">Pozo común</h1>
       <p className="mt-2 text-soft">Cada uno pone lo que puede. Con esto, quienes organizan compran lo que nadie regaló, empezando por lo más necesario.</p>
       <p className="mt-6 font-display text-4xl font-bold wrap-anywhere sm:text-5xl">{money.format(pool.balance)}</p>
-      <p className="text-soft">disponibles{pool.declared > 0 && `, y ${money.format(pool.declared)} por confirmar`}</p>
+      <p className="text-soft">disponibles{pool.declared > 0 && (isAdmin ? `, y ${money.format(pool.declared)} por confirmar` : ', y hay aportes por confirmar')}</p>
       <Button className="mt-6 w-full" onClick={() => setOpen(true)}>Aportar al pozo</Button>
 
       <Reach balance={pool.balance} missing={missing} base={base} />
 
-      {pool.contributors.length > 0 && <Section title="Quiénes aportaron"><p className="text-lg">{collaborateText(pool.contributors)}</p></Section>}
+      {pool.contributors.length > 0 && <Contributors people={pool.contributors} />}
 
       <Section title="En qué se usó">
         {allocations.data?.length ? (
@@ -45,6 +44,23 @@ export function PoolPage() {
       </Section>
       {open && <MoneySheet onClose={() => setOpen(false)} />}
     </>
+  )
+}
+
+/** Quiénes colaboran, sin cuánto puso cada uno: la base ni siquiera manda ese dato. */
+function Contributors({ people }: { people: Person[] }) {
+  return (
+    <Section title="Quiénes colaboran">
+      <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-5">
+        {people.map((person, i) => (
+          <li key={i} className="flex min-w-0 flex-col items-center gap-2 text-center">
+            <Avatar name={person.name} url={person.avatar} className="size-18 text-2xl" />
+            <span className="max-w-full leading-tight font-semibold wrap-anywhere">{person.mine ? 'Tú' : person.name}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-sm text-soft">Cuánto puso cada uno solo lo ven esa persona y quienes organizan.</p>
+    </Section>
   )
 }
 

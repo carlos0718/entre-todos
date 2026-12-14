@@ -23,6 +23,12 @@ export function Avatar({ name, url, className = 'size-9' }: { name: string; url:
   return <span aria-hidden="true" className={`${className} grid shrink-0 place-items-center rounded-full bg-brand font-semibold text-white`}>{name.trim().charAt(0).toUpperCase() || '?'}</span>
 }
 
+/** Fotos superpuestas de varias personas. Son un adorno: los nombres tienen que estar escritos al lado. */
+export function Faces({ people, max = 3, size = 'size-10', className = '' }: { people: { name: string; avatar: string | null }[]; max?: number; size?: string; className?: string }) {
+  if (people.length === 0) return null
+  return <span className={`flex shrink-0 -space-x-3 ${className}`}>{people.slice(0, max).map((p, i) => <Avatar key={i} name={p.name} url={p.avatar} className={`${size} border-2 border-white`} />)}</span>
+}
+
 export function CopyButton({ text, label = 'Copiar' }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false)
   const { say } = useToast()
