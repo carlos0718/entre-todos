@@ -2,14 +2,14 @@ import { MessageCircle } from 'lucide-react'
 import { unwrap, useAction, useInviteCode } from '@/features/events/api'
 import { useEvent } from '@/features/events/EventLayout'
 import { inviteLink } from '@/lib/slug'
-import { supabase } from '@/lib/supabase'
+import { backend } from '@/lib/backend'
 import { ButtonLink } from '@/ui/controls'
 import { ConfirmButton, CopyButton } from '@/ui/misc'
 
 export function InvitePanel({ canRotate = false }: { canRotate?: boolean }) {
   const { event, base } = useEvent()
   const code = useInviteCode(event.id)
-  const rotate = useAction(event.id, () => unwrap(supabase.rpc('rotate_invite', { p_event_id: event.id })), { done: 'Listo, el link anterior ya no sirve' })
+  const rotate = useAction(event.id, () => unwrap(backend.rpc('rotate_invite', { p_event_id: event.id })), { done: 'Listo, el link anterior ya no sirve' })
   if (!code.data) return null
   const link = inviteLink(window.location.origin, event, code.data)
   const message = `${event.is_surprise ? '¡Shh, es sorpresa! ' : ''}Estamos armando ${event.name} entre todos. Entra aquí para ver qué falta y sumarte con lo que puedas: ${link}`

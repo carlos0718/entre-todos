@@ -1,4 +1,4 @@
-import type { User } from '@supabase/supabase-js'
+import type { User } from '@aws-amplifygen3/backend-client-js'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Sheet } from '@/ui/Sheet'
@@ -6,7 +6,7 @@ import { Button, ButtonLink } from '@/ui/controls'
 import { Avatar } from '@/ui/misc'
 import { useAuth } from './AuthProvider'
 
-const nameOf = (user: User): string => user.user_metadata.full_name || user.email || 'Tu cuenta'
+const nameOf = (user: User): string => user.name || user.email || 'Tu cuenta'
 
 /** Foto de la persona, arriba a la derecha: dice con qué cuenta entró y desde ahí se cierra la sesión. */
 export function AccountMenu({ role, adminTo, onShowAsGuest }: { role?: string; adminTo?: string; onShowAsGuest?: () => void }) {
@@ -20,7 +20,7 @@ export function AccountMenu({ role, adminTo, onShowAsGuest }: { role?: string; a
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label={`Tu cuenta: ${name}`} className="grid size-11 shrink-0 place-items-center rounded-full">
-        <Avatar name={name} url={user.user_metadata.avatar_url ?? null} />
+        <Avatar name={name} url={user.image ?? null} />
       </button>
       {open && (
         <Sheet title="Tu cuenta" onClose={close}>

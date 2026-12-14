@@ -1,5 +1,8 @@
-import { beforeAll, describe, expect, test } from 'vitest'
-import { anonymous, board, fails, join, money, newEvent, newItem, newUser, ok, type TestUser } from './helpers'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
+import { anonymous, board, fails, filesServer, join, money, newEvent, newItem, newUser, ok, poolMoney, type TestUser } from './helpers'
 
 let admin: TestUser, ana: TestUser, beto: TestUser, outsider: TestUser, otherAdmin: TestUser
 let event: Awaited<ReturnType<typeof newEvent>>, otherEvent: typeof event
@@ -12,7 +15,7 @@ beforeAll(async () => {
   await ok(join(beto, event))
 })
 
-const TABLES = ['events', 'event_secrets', 'event_members', 'items', 'contributions', 'pool_allocations', 'work_stages', 'work_updates']
+const TABLES = ['events', 'event_secrets', 'event_members', 'items', 'contributions', 'pool_allocations', 'work_stages', 'work_updates', 'files']
 
 describe('aislamiento entre eventos', () => {
   test.each(TABLES)('alguien ajeno no lee nada de %s', async (table) => {
@@ -35,12 +38,21 @@ describe('aislamiento entre eventos', () => {
     expect(await fails(otherAdmin.db.rpc('rotate_invite', { p_event_id: event.id }))).toBe('NOT_ALLOWED')
     expect(await fails(otherAdmin.db.rpc('get_event_board', { p_event_id: event.id }))).toBe('NOT_ALLOWED')
     expect(await fails(otherAdmin.db.rpc('claim_gift', { p_item_id: item }))).toBe('ITEM_NOT_FOUND')
-    expect(await fails(money(otherAdmin, otherEvent.id, item, 10))).toBe('ITEM_NOT_FOUND')
+    expect(await fails(money(otherAdmin, event.id, 10))).toBe('NOT_ALLOWED')
   })
 
   test('cada uno ve solo perfiles de su evento', async () => {
     const names = (await ok(ana.db.from('profiles').select('full_name'))).map((p) => p.full_name).sort()
     expect(names).toEqual(['Ana', 'Beto', 'Olga'])
+  })
+})
+
+describe('link del evento', () => {
+  test('no se puede repetir, y al editarlo llega el código que espera la app', async () => {
+    const e = await newEvent(otherAdmin)
+    const { error } = await otherAdmin.db.from('events').update({ slug: event.slug }).eq('id', e.id)
+    expect(error?.code).toBe('WRITE_CONFLICT')
+    expect(await fails(otherAdmin.db.rpc('create_event', { p_name: 'X', p_family_name: 'Y', p_slug: event.slug, p_family_slug: event.familySlug }))).toBe('EVENT_LINK_TAKEN')
   })
 })
 
@@ -117,29 +129,32 @@ describe('productos', () => {
     expect(await fails(ana.db.from('items').insert({ event_id: event.id, name: 'X', link: 'javascript:alert(1)' }))).toMatch(/check constraint/)
   })
 
-  test('borrar un producto manda la plata al pozo', async () => {
+  test('al borrar un producto, lo que había puesto el pozo vuelve', async () => {
     const e = await newEvent(admin)
     await ok(join(ana, e))
     const item = await newItem(admin, e.id)
-    const id = await ok<string>(money(ana, e.id, item, 400))
-    await ok(admin.db.rpc('confirm_contribution', { p_id: id }))
+    await poolMoney(admin, ana, e.id, 400)
+    await ok(admin.db.rpc('allocate_pool', { p_item_id: item, p_amount: 300 }))
     await ok(admin.db.rpc('delete_item', { p_item_id: item }))
     expect((await board(ana, e.id)).pool.balance).toBe(400)
   })
 })
 
 describe('aportes', () => {
-  test('el resto ve quién colaboró y el total, pero nunca el monto de cada uno', async () => {
-    const item = await newItem(admin, event.id)
-    await ok(money(ana, event.id, item, 300))
-    await ok(money(beto, event.id, item, 200))
+  test('el resto ve quién aportó y el total, pero nunca el monto de cada uno ni su sugerencia', async () => {
+    const admin = await newUser('Olga')
+    const e = await newEvent(admin)
+    await ok(join(ana, e))
+    await ok(join(beto, e))
+    await ok(money(ana, e.id, 300, ' La cocina '))
+    await ok(money(beto, e.id, 200))
 
-    expect((await ok(beto.db.from('contributions').select('user_id'))).every((c) => c.user_id === beto.id)).toBe(true)
-    expect(await ok(admin.db.from('contributions').select('amount').eq('item_id', item))).toHaveLength(2)
+    expect(await ok(beto.db.from('contributions').select('user_id, wish').eq('event_id', e.id))).toEqual([{ user_id: beto.id, wish: null }])
+    expect(await ok(admin.db.from('contributions').select('amount, wish').eq('event_id', e.id).order('amount'))).toEqual([{ amount: 200, wish: null }, { amount: 300, wish: 'La cocina' }])
 
-    const row = (await board(beto, event.id)).items[item]
-    expect(row).toMatchObject({ declared: 500, confirmed: 0, gift: null })
-    expect(row.contributors).toEqual([
+    const { pool } = await board(beto, e.id)
+    expect(pool).toMatchObject({ declared: 500, balance: 0 })
+    expect(pool.contributors).toEqual([
       { name: 'Ana', avatar: null, mine: false },
       { name: 'Beto', avatar: null, mine: true },
     ])
@@ -150,59 +165,69 @@ describe('aportes', () => {
     expect(await fails(ana.db.from('contributions').update({ status: 'confirmed' }).eq('user_id', ana.id))).toMatch(/permission denied/)
   })
 
-  test('no se puede aportar de más ni con montos inválidos', async () => {
+  test('la plata va siempre al pozo, con montos válidos', async () => {
     const item = await newItem(admin, event.id)
-    await ok(money(ana, event.id, item, 700))
-    expect(await fails(money(beto, event.id, item, 301))).toBe('AMOUNT_EXCEEDS_REMAINING')
-    expect(await fails(money(beto, event.id, item, 0))).toBe('INVALID_AMOUNT')
-    expect(await fails(money(beto, event.id, null, -5))).toBe('INVALID_AMOUNT')
-    await ok(money(beto, event.id, item, 300))
+    expect(await fails(money(beto, event.id, 0))).toBe('INVALID_AMOUNT')
+    expect(await fails(money(beto, event.id, -5))).toBe('INVALID_AMOUNT')
+    expect(await fails(money(beto, event.id, 5, 'x'.repeat(81)))).toMatch(/check constraint/)
+    // Una pestaña vieja de la app todavía podría mandar el producto
+    expect(await fails(beto.db.rpc('declare_money', { p_event_id: event.id, p_item_id: item, p_amount: 10 }))).toMatch(/declare_money/)
   })
 
-  test('regalar entero y poner una parte se excluyen', async () => {
-    const shared = await newItem(admin, event.id)
-    await ok(money(ana, event.id, shared, 100))
-    expect(await fails(beto.db.rpc('claim_gift', { p_item_id: shared }))).toBe('ITEM_HAS_MONEY')
-    const gifted = await newItem(admin, event.id)
+  test('lo que se compra con el pozo no se puede regalar, ni al revés', async () => {
+    const admin = await newUser('Olga')
+    const e = await newEvent(admin)
+    await ok(join(ana, e))
+    await poolMoney(admin, ana, e.id, 1000)
+    const bought = await newItem(admin, e.id)
+    await ok(admin.db.rpc('allocate_pool', { p_item_id: bought, p_amount: 100 }))
+    expect(await fails(ana.db.rpc('claim_gift', { p_item_id: bought }))).toBe('ITEM_HAS_MONEY')
+    const gifted = await newItem(admin, e.id)
     await ok(ana.db.rpc('claim_gift', { p_item_id: gifted }))
-    expect(await fails(money(beto, event.id, gifted, 100))).toBe('ITEM_ALREADY_CLAIMED')
+    expect(await fails(admin.db.rpc('allocate_pool', { p_item_id: gifted, p_amount: 100 }))).toBe('ITEM_ALREADY_CLAIMED')
   })
 
   test('cada uno cancela lo suyo hasta que se confirma; confirmar es de admins', async () => {
-    const item = await newItem(admin, event.id)
-    const id = await ok<string>(money(ana, event.id, item, 100))
+    const admin = await newUser('Olga')
+    const e = await newEvent(admin)
+    await ok(join(ana, e))
+    await ok(join(beto, e))
+    const id = await ok<string>(money(ana, e.id, 100))
     expect(await fails(beto.db.rpc('cancel_contribution', { p_id: id }))).toBe('NOT_ALLOWED')
     expect(await fails(ana.db.rpc('confirm_contribution', { p_id: id }))).toBe('NOT_ALLOWED')
     await ok(admin.db.rpc('confirm_contribution', { p_id: id }))
     expect(await fails(ana.db.rpc('cancel_contribution', { p_id: id }))).toBe('ALREADY_CONFIRMED')
-    const second = await ok<string>(money(ana, event.id, item, 50))
+    const second = await ok<string>(money(ana, e.id, 50))
     await ok(ana.db.rpc('cancel_contribution', { p_id: second }))
-    expect((await board(ana, event.id)).items[item]).toMatchObject({ confirmed: 100, declared: 0 })
+    expect((await board(ana, e.id)).pool).toMatchObject({ balance: 100, declared: 0 })
   })
 
-  test('al marcarlo comprado, el regalo queda confirmado y no admite más aportes', async () => {
+  test('al marcarlo comprado, el regalo queda confirmado y nadie más lo puede tomar', async () => {
     const item = await newItem(admin, event.id)
     await ok(ana.db.rpc('claim_gift', { p_item_id: item }))
     await ok(admin.db.from('items').update({ purchase: 'bought' }).eq('id', item).select())
     expect((await board(beto, event.id)).items[item].gift).toMatchObject({ name: 'Ana', status: 'confirmed' })
-    expect(await fails(money(beto, event.id, item, 10))).toBe('ITEM_ALREADY_SOLVED')
+    expect(await fails(beto.db.rpc('claim_gift', { p_item_id: item }))).toBe('ITEM_ALREADY_SOLVED')
   })
 })
 
 describe('pozo', () => {
-  test('solo se usa plata confirmada, por un admin y sin pasarse', async () => {
+  test('solo se usa plata confirmada, por un admin, una vez por producto y sin pasarse', async () => {
     const e = await newEvent(admin)
     await ok(join(ana, e))
-    const item = await newItem(admin, e.id, { price_estimate: 500 })
+    const item = await newItem(admin, e.id, { price_estimate: null })
     const use = (user: TestUser, amount: number) => user.db.rpc('allocate_pool', { p_item_id: item, p_amount: amount })
-    const id = await ok<string>(money(ana, e.id, null, 800))
+    const id = await ok<string>(money(ana, e.id, 800))
 
     expect(await fails(use(admin, 100))).toBe('POOL_NOT_ENOUGH')
     await ok(admin.db.rpc('confirm_contribution', { p_id: id }))
     expect(await fails(use(ana, 100))).toBe('NOT_ALLOWED')
-    expect(await fails(use(admin, 501))).toBe('AMOUNT_EXCEEDS_REMAINING')
+    expect(await fails(use(admin, 801))).toBe('POOL_NOT_ENOUGH')
     const allocation = await ok<string>(use(admin, 500))
-    expect((await board(ana, e.id)).pool).toMatchObject({ balance: 300, used: 500 })
+    expect(await fails(use(admin, 100))).toBe('ITEM_HAS_MONEY')
+    const after = await board(ana, e.id)
+    expect(after.pool).toMatchObject({ balance: 300, used: 500 })
+    expect(after.items[item].fromPool).toBe(500)
     expect(await fails(admin.db.rpc('cancel_contribution', { p_id: id }))).toBe('POOL_ALREADY_USED')
     await ok(admin.db.rpc('remove_allocation', { p_id: allocation }))
     expect((await board(ana, e.id)).pool).toMatchObject({ balance: 800, used: 0 })
@@ -242,14 +267,12 @@ describe('moneda', () => {
     }
 
     test('convierte los precios y deja los aportes como estaban', async () => {
-      const { e, items, read, change } = await setup('ARS', [600000, 100000, 1, null])
-      await ok(money(ana, e.id, items[0], 150000))
-      await ok(money(ana, e.id, null, 5000))
+      const { e, read, change } = await setup('ARS', [600000, 100000, 1, null])
+      await ok(money(ana, e.id, 5000))
       const other = await newItem(otherAdmin, otherEvent.id, { price_estimate: 777 })
       await ok(change({ p_to: 'PEN', p_rate: 412.5, p_divide: true }))
       expect(await read()).toEqual([1454.55, 242.42, 0.01, null])
-      const after = await board(ana, e.id)
-      expect([after.items[items[0]].declared, after.pool.declared]).toEqual([150000, 5000])
+      expect((await board(ana, e.id)).pool.declared).toBe(5000)
       expect(await ok(otherAdmin.db.from('items').select('price_estimate').eq('id', other).single())).toEqual({ price_estimate: 777 })
     })
 
@@ -287,12 +310,10 @@ describe('moneda', () => {
   test('los centavos se guardan y se suman exactos', async () => {
     const e = await newEvent(admin, { p_currency: 'PEN' })
     await ok(join(ana, e))
-    const item = await newItem(admin, e.id, { price_estimate: 0.3 })
-    await ok(money(ana, e.id, item, 0.1))
-    expect(await fails(money(ana, e.id, item, 0.21))).toBe('AMOUNT_EXCEEDS_REMAINING')
-    await ok(money(ana, e.id, item, 0.2))
-    expect((await board(ana, e.id)).items[item].declared).toBe(0.3)
-    expect(await fails(money(ana, e.id, null, 0.004))).toBe('INVALID_AMOUNT')
+    await ok(money(ana, e.id, 0.1))
+    await ok(money(ana, e.id, 0.2))
+    expect((await board(ana, e.id)).pool.declared).toBe(0.3)
+    expect(await fails(money(ana, e.id, 0.004))).toBe('INVALID_AMOUNT')
   })
 })
 
@@ -343,19 +364,10 @@ describe('página', () => {
   test('la portada es de la galería del mismo evento, y al borrarla el evento queda sin portada', async () => {
     const other = await newEvent(admin)
     const { id } = await ok<{ id: string }>(admin.db.from('event_media').insert({ event_id: other.id, youtube_id: 'dQw4w9WgXcQ' }).select('id').single())
-    expect(await fails(admin.db.from('events').update({ cover_id: id }).eq('id', event.id))).toMatch(/events_cover_fk/)
+    expect(await fails(admin.db.from('events').update({ cover_id: id }).eq('id', event.id))).toMatch(/write was refused/)
     await ok(admin.db.from('events').update({ cover_id: id }).eq('id', other.id).select())
     await ok(admin.db.from('event_media').delete().eq('id', id).select())
     expect((await ok<{ cover_id: string | null }>(admin.db.from('events').select('cover_id').eq('id', other.id).single())).cover_id).toBeNull()
-  })
-
-  test('los videos los suben solo los admins y los ven solo los miembros', async () => {
-    const video = new Blob([new Uint8Array([0, 0, 0, 24])], { type: 'video/mp4' })
-    const path = `${event.id}/${crypto.randomUUID()}.mp4`
-    expect((await ana.db.storage.from('event-videos').upload(path, video)).error).not.toBeNull()
-    expect((await admin.db.storage.from('event-videos').upload(path, video)).error).toBeNull()
-    expect((await ana.db.storage.from('event-videos').createSignedUrl(path, 60)).error).toBeNull()
-    expect((await outsider.db.storage.from('event-videos').createSignedUrl(path, 60)).error).not.toBeNull()
   })
 })
 
@@ -369,37 +381,92 @@ describe('dos personas al mismo tiempo', () => {
     }
   })
 
-  test('los aportes simultáneos no superan el precio', async () => {
+  test('regalarlo y comprarlo con el pozo a la vez: gana uno solo', async () => {
+    const admin = await newUser('Olga')
+    const e = await newEvent(admin)
+    await ok(join(ana, e))
+    await poolMoney(admin, ana, e.id, 10000)
     for (let round = 0; round < 10; round++) {
-      const item = await newItem(admin, event.id)
-      await Promise.all([admin, ana, beto].map((u) => money(u, event.id, item, 600)))
-      expect((await board(ana, event.id)).items[item].declared).toBe(600)
+      const item = await newItem(admin, e.id)
+      const results = await Promise.all([
+        ana.db.rpc('claim_gift', { p_item_id: item }),
+        ...[1, 2].map(() => admin.db.rpc('allocate_pool', { p_item_id: item, p_amount: 100 })),
+      ])
+      expect(results.filter((r) => !r.error)).toHaveLength(1)
     }
   })
 
   test('el pozo no se gasta dos veces ni se traban las acciones cruzadas', async () => {
     const e = await newEvent(admin)
     await ok(join(ana, e))
-    const id = await ok<string>(money(ana, e.id, null, 1000))
-    await ok(admin.db.rpc('confirm_contribution', { p_id: id }))
+    await poolMoney(admin, ana, e.id, 1000)
     const items = await Promise.all([1, 2, 3, 4].map(() => newItem(admin, e.id)))
     const results = await Promise.all(
-      items.flatMap((i) => [admin.db.rpc('allocate_pool', { p_item_id: i, p_amount: 400 }), money(ana, e.id, i, 100)]),
+      items.flatMap((i) => [admin.db.rpc('allocate_pool', { p_item_id: i, p_amount: 400 }), money(ana, e.id, 100)]),
     )
     expect(results.filter((r) => r.error && r.error.message !== 'POOL_NOT_ENOUGH')).toEqual([])
     expect((await board(ana, e.id)).pool).toMatchObject({ balance: 200, used: 800 })
   })
 })
 
-describe('fotos', () => {
-  const photo = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' })
+describe('perfil', () => {
+  test('toma el nombre de la sesión y solo acepta fotos de Google', async () => {
+    const photo = 'https://lh3.googleusercontent.com/a/foto=s96-c'
+    expect(await fails(ana.db.rpc('save_avatar', { p_url: 'https://espia.example/foto.png' }))).toBe('INVALID_AVATAR')
+    expect(await fails(ana.db.rpc('save_avatar', { p_url: 'https://lh3.googleusercontent.com.espia.example/a' }))).toBe('INVALID_AVATAR')
+    expect((await ana.db.rpc('save_avatar', { p_url: photo })).error).toBeNull()
+    expect(await ok(beto.db.from('profiles').select('full_name, avatar_url').eq('id', ana.id).single())).toEqual({ full_name: 'Ana', avatar_url: photo })
+    expect(await fails(ana.db.from('profiles').update({ full_name: 'Otra' }).eq('id', ana.id))).toMatch(/permission denied/)
+  })
+})
+
+describe('fotos y videos', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'entre-todos-'))
+  let files: Awaited<ReturnType<typeof filesServer>>
+  const at = (extension: string, id = event.id) => `${id}/${crypto.randomUUID()}.${extension}`
+  beforeAll(async () => { files = await filesServer(root) })
+  afterAll(() => { files.close(); rmSync(root, { recursive: true }) })
 
   test('solo los miembros suben y ven las fotos del evento', async () => {
-    const path = `${event.id}/${crypto.randomUUID()}.jpg`
-    expect((await ana.db.storage.from('event-media').upload(path, photo)).error).toBeNull()
-    expect((await beto.db.storage.from('event-media').createSignedUrl(path, 60)).error).toBeNull()
-    expect((await outsider.db.storage.from('event-media').createSignedUrl(path, 60)).error).not.toBeNull()
-    expect((await outsider.db.storage.from('event-media').upload(`${event.id}/x.jpg`, photo)).error).not.toBeNull()
-    expect((await ana.db.storage.from('event-media').upload('suelta.jpg', photo)).error).not.toBeNull()
+    const photo = at('jpg')
+    expect(await files.upload(ana, photo, 10)).toBe(204)
+    const seen = await files.call(beto, { action: 'view', paths: [photo] })
+    expect((await (await fetch(seen.body.urls[photo])).arrayBuffer()).byteLength).toBe(10)
+    expect((await files.call(outsider, { action: 'view', paths: [photo] })).body.urls).toEqual({})
+    expect((await files.call(null, { action: 'view', paths: [photo] })).status).toBe(401)
+    expect(await files.upload(outsider, at('jpg'), 10)).toBe(403)
+    expect(await files.upload(null, at('jpg'), 10)).toBe(401)
+  })
+
+  test('los videos los suben solo los admins', async () => {
+    const video = at('mp4')
+    expect(await files.upload(ana, video, 10)).toBe(403)
+    expect(await files.upload(admin, video, 10)).toBe(204)
+    expect((await files.call(ana, { action: 'view', paths: [video] })).body.urls[video]).toMatch(/^http/)
+  })
+
+  test('no se puede pisar un archivo, pasarse de tamaño ni inventar rutas', async () => {
+    const photo = at('jpg')
+    expect(await files.upload(ana, photo, 10)).toBe(204)
+    expect(await files.upload(beto, photo, 20)).toBe(403)
+    expect(await files.upload(ana, at('jpg'), 5 * 1024 * 1024 + 1)).toBe(400)
+    for (const bad of ['suelta.jpg', at('html'), `${event.id}/../${otherEvent.id}/x.jpg`, `${at('jpg')},${photo}`, null]) {
+      expect((await files.call(ana, { action: 'upload', path: bad })).status).toBe(400)
+      expect((await files.call(ana, { action: 'view', paths: [bad] })).status).toBe(400)
+    }
+    expect((await files.call(ana, { action: 'constructor', path: photo })).status).toBe(400)
+  })
+
+  test('borran su autor o un admin, y el archivo desaparece', async () => {
+    const [own, other] = [at('jpg'), at('jpg')]
+    await files.upload(ana, own, 10)
+    await files.upload(ana, other, 10)
+    const { url } = { url: (await files.call(ana, { action: 'view', paths: [own] })).body.urls[own] }
+    expect((await files.call(beto, { action: 'delete', path: own })).status).toBe(403)
+    expect((await files.call(outsider, { action: 'delete', path: own })).status).toBe(403)
+    expect((await fetch(url)).status).toBe(200)
+    expect((await files.call(ana, { action: 'delete', path: own })).status).toBe(200)
+    expect((await fetch(url)).status).toBe(404)
+    expect((await files.call(admin, { action: 'delete', path: other })).status).toBe(200)
   })
 })

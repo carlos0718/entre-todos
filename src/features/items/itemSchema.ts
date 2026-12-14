@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Money } from '@/lib/currency'
 import { ROOM_KEYS } from '@/lib/labels'
-import type { Item, Room } from '@/lib/supabase'
+import type { Item, Room } from '@/lib/backend'
 
 export const itemSchema = z.object({
   name: z.string().trim().min(1, 'Escribe qué es').max(80, 'Usa hasta 80 letras'),

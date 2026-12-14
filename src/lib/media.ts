@@ -1,13 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
+import { deleteFile, signedUrl, uploadFile } from './files'
 import { uploadPhoto } from './photos'
-import { supabase } from './supabase'
 
 /** Forma común de la galería y de las novedades: una foto, un video subido (photo_path es la carátula) o uno de YouTube. */
 export interface Media { photo_path: string | null; video_path: string | null; youtube_id: string | null }
 
 export type MediaChoice = { kind: 'photo' | 'video'; file: File } | { kind: 'youtube'; id: string }
 
-const VIDEO_BUCKET = 'event-videos'
 const VIDEO_SECONDS = 6 * 3600
 
 /** Acepta los links que da la app de YouTube (compartir, Shorts, en vivo) y los del navegador. */
@@ -32,8 +31,7 @@ export async function uploadMedia(eventId: string, choice: MediaChoice, onProgre
   const { prepareVideo } = await import('./video')
   const { video, type, poster } = await prepareVideo(choice.file, onProgress)
   const video_path = `${eventId}/${crypto.randomUUID()}.${type === 'video/webm' ? 'webm' : type === 'video/quicktime' ? 'mov' : 'mp4'}`
-  const { error } = await supabase.storage.from(VIDEO_BUCKET).upload(video_path, video, { contentType: type, cacheControl: '31536000' })
-  if (error) throw error
+  await uploadFile(video_path, video)
   // Sin carátula el video se ve igual: no vale la pena perder la subida por eso
   const photo_path = poster && (await uploadPhoto(eventId, poster).catch(() => null))
   return { photo_path, video_path, youtube_id: null }
@@ -42,8 +40,8 @@ export async function uploadMedia(eventId: string, choice: MediaChoice, onProgre
 /** Borra los archivos de algo ya eliminado de la base. Si falla solo queda espacio ocupado, así que no se avisa. */
 export async function removeFiles({ photo_path, video_path }: Media) {
   await Promise.allSettled([
-    photo_path && supabase.storage.from('event-media').remove([photo_path]),
-    video_path && supabase.storage.from(VIDEO_BUCKET).remove([video_path]),
+    photo_path && deleteFile(photo_path),
+    video_path && deleteFile(video_path),
   ])
 }
 
@@ -53,10 +51,6 @@ export function useVideoUrl(path: string | null, enabled: boolean) {
     enabled: path !== null && enabled,
     staleTime: (VIDEO_SECONDS - 3600) * 1000,
     gcTime: VIDEO_SECONDS * 1000,
-    queryFn: async () => {
-      const { data, error } = await supabase.storage.from(VIDEO_BUCKET).createSignedUrl(path!, VIDEO_SECONDS)
-      if (error) throw error
-      return data.signedUrl
-    },
+    queryFn: () => signedUrl(path!),
   })
 }

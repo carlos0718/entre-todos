@@ -7,7 +7,7 @@ import { LOOP_SECONDS } from '@/features/events/PersonMedia'
 import { moveSection, sectionName, SECTIONS, visibleSections, type SectionId } from '@/features/events/sections'
 import { ThemePicker } from '@/features/events/ThemePicker'
 import { removeFiles, uploadMedia, type MediaChoice } from '@/lib/media'
-import { supabase, type EventMedia, type EventRow } from '@/lib/supabase'
+import { backend, type EventMedia, type EventRow } from '@/lib/backend'
 import { useTheme } from '@/lib/themes'
 import { MediaPicker } from '@/ui/MediaPicker'
 import { MediaPlayer, MediaPoster } from '@/ui/MediaView'
@@ -21,7 +21,7 @@ type PageColumns = Partial<Pick<EventRow, 'theme' | 'sections' | 'story_title' |
 
 function usePageUpdate(done?: string) {
   const { event } = useEvent()
-  return useAction(event.id, (values: PageColumns) => unwrap(supabase.from('events').update(values).eq('id', event.id).select('id').single()), { done })
+  return useAction(event.id, (values: PageColumns) => unwrap(backend.from('events').update(values).eq('id', event.id).select('id').single()), { done })
 }
 
 export function PageEditor() {
@@ -56,8 +56,8 @@ function useUpload(asCover = false) {
       for (const [i, choice] of choices.entries()) {
         setStatus(choice.kind === 'video' ? 'Preparando el video…' : choices.length > 1 ? `Subiendo ${i + 1} de ${choices.length}…` : 'Subiendo…')
         const media = await uploadMedia(event.id, choice, (done) => setStatus(done < 1 ? `Preparando el video, ${Math.round(done * 100)}%` : 'Subiendo el video…'))
-        const { id } = await unwrap(supabase.from('event_media').insert({ event_id: event.id, ...media }).select('id').single())
-        if (needsCover) await unwrap(supabase.from('events').update({ cover_id: id }).eq('id', event.id).select('id').single())
+        const { id } = await unwrap(backend.from('event_media').insert({ event_id: event.id, ...media }).select('id').single())
+        if (needsCover) await unwrap(backend.from('events').update({ cover_id: id }).eq('id', event.id).select('id').single())
         needsCover = false
       }
       say(asCover ? 'Listo, ya está en el inicio' : choices.length > 1 ? 'Fotos agregadas' : 'Agregado a la galería')
@@ -151,11 +151,11 @@ function Gallery() {
 function MediaSheet({ media, onClose }: { media: EventMedia; onClose: () => void }) {
   const [caption, setCaption] = useState(media.caption ?? '')
   const save = useAction(media.event_id, async () => {
-    await unwrap(supabase.from('event_media').update({ caption: caption.trim() || null }).eq('id', media.id).select('id').single())
+    await unwrap(backend.from('event_media').update({ caption: caption.trim() || null }).eq('id', media.id).select('id').single())
     onClose()
   }, { done: 'Texto guardado' })
   const remove = useAction(media.event_id, async () => {
-    await unwrap(supabase.from('event_media').delete().eq('id', media.id))
+    await unwrap(backend.from('event_media').delete().eq('id', media.id))
     await removeFiles(media)
     onClose()
   }, { done: 'Borrado de la galería' })

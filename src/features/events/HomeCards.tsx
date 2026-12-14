@@ -2,7 +2,7 @@ import { ImagePlus } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { ItemRowData } from '@/features/items/ItemRow'
 import { isCovered } from '@/lib/progress'
-import type { EventMedia } from '@/lib/supabase'
+import type { EventMedia } from '@/lib/backend'
 import { countdown, useTheme } from '@/lib/themes'
 import { Tile } from '@/ui/Tile'
 import { ButtonLink } from '@/ui/controls'
@@ -16,7 +16,7 @@ const card = 'overflow-hidden rounded-2xl'
 export function HomeCards({ rows, cover }: { rows: ItemRowData[]; cover?: EventMedia }) {
   const { event, base, isAdmin } = useEvent()
   const theme = useTheme()
-  const covered = rows.filter((row) => isCovered(row.progress)).length
+  const covered = rows.filter((row) => isCovered(row.state)).length
   const person = cover ? <PersonMedia key={cover.id} media={cover} alt={cover.caption || event.name} /> : isAdmin && event.show_cover && (
     <Link to={`${base}/organizar/pagina#portada`} className="flex min-h-40 items-center justify-center gap-3 bg-tint px-5 font-semibold text-brand hover:bg-line sm:flex-1">
       <ImagePlus size={26} aria-hidden="true" className="shrink-0" />Pon una foto o un video de la persona
@@ -70,10 +70,10 @@ function Mosaic({ rows }: { rows: ItemRowData[] }) {
   const gaps = rows.length ? (columns - (rows.length % columns)) % columns : 0
   return (
     <ul aria-label="Progreso de cada producto" className="grid gap-0.5 bg-line pb-0.5" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
-      {rows.map(({ item, progress }, i) => (
+      {rows.map(({ item, state }, i) => (
         <li key={item.id}>
-          <Link to={`${base}/lista/${item.id}`} title={item.name} aria-label={`${item.name}: ${Math.round(progress.fill * 100)}% cubierto`} className="block focus-visible:relative focus-visible:z-10">
-            <Tile fill={progress.fill} seed={i} className="block" />
+          <Link to={`${base}/lista/${item.id}`} title={item.name} aria-label={`${item.name}: ${isCovered(state) ? 'conseguido' : 'falta'}`} className="block focus-visible:relative focus-visible:z-10">
+            <Tile fill={isCovered(state) ? 1 : 0} seed={i} className="block" />
           </Link>
         </li>
       ))}

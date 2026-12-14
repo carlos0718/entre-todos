@@ -7,7 +7,7 @@ import { ROOM_KEYS, roomName } from '@/lib/labels'
 import { removeFiles } from '@/lib/media'
 import { photoColumns } from '@/lib/photos'
 import { useTheme } from '@/lib/themes'
-import { supabase, type Item } from '@/lib/supabase'
+import { backend, type Item } from '@/lib/backend'
 import { MoneyField } from '@/ui/MoneyField'
 import { PhotoField, type PhotoChange } from '@/ui/PhotoField'
 import { Button, Checkbox, SelectField, TextArea, TextField } from '@/ui/controls'
@@ -31,8 +31,8 @@ export function ItemForm({ eventId, item, mode, onDone }: Props) {
   const save = useAction(eventId, async (values: Values) => {
     const row = { ...toRow(values, money), ...(photo !== undefined && (await photoColumns(eventId, photo))) }
     const approval = mode === 'publish' ? ('published' as const) : ('suggested' as const)
-    if (item) await unwrap(supabase.from('items').update({ ...row, approval }).eq('id', item.id).select('id').single())
-    else await unwrap(supabase.from('items').insert({ ...row, approval, event_id: eventId }).select('id').single())
+    if (item) await unwrap(backend.from('items').update({ ...row, approval }).eq('id', item.id).select('id').single())
+    else await unwrap(backend.from('items').insert({ ...row, approval, event_id: eventId }).select('id').single())
     if (photo !== undefined && item?.photo_path) await removeFiles({ photo_path: item.photo_path, video_path: null, youtube_id: null })
     onDone()
   }, { done: COPY[mode].done })
@@ -42,7 +42,7 @@ export function ItemForm({ eventId, item, mode, onDone }: Props) {
       <TextField label="¿Qué es?" placeholder={theme.starter[0][2][0]} error={errors.name?.message} {...register('name')} />
       <SelectField label={theme.roomLabel} {...register('room')}>{rooms.map((key) => <option key={key} value={key}>{roomName(key, theme)}</option>)}</SelectField>
       <Controller control={control} name="price" render={({ field: { value, onChange } }) => (
-        <MoneyField label={`Precio estimado en ${money.plural}`} hint="Opcional. Sin precio se puede regalar entero, pero no poner una parte." value={value} onChange={onChange} />
+        <MoneyField label={`Precio estimado en ${money.plural}`} hint="Opcional. Ayuda a elegir qué regalar y a saber para qué alcanza el pozo." value={value} onChange={onChange} />
       )} />
       <TextField label="Link para comprarlo" type="url" inputMode="url" placeholder="https://" error={errors.link?.message} {...register('link')} />
       <TextArea label="Detalles" hint="Medidas, color, marca o lo que ayude a elegir bien." error={errors.description?.message} {...register('description')} />

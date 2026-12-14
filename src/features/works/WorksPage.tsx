@@ -5,7 +5,7 @@ import { useEvent } from '@/features/events/EventLayout'
 import { formatDate } from '@/lib/format'
 import { STAGES } from '@/lib/labels'
 import { removeFiles, uploadMedia, type Media, type MediaChoice } from '@/lib/media'
-import { supabase, type StageStatus, type WorkStage } from '@/lib/supabase'
+import { backend, type StageStatus, type WorkStage } from '@/lib/backend'
 import { targetText, useTheme } from '@/lib/themes'
 import { MediaChoicePreview, MediaPicker } from '@/ui/MediaPicker'
 import { InlineMedia } from '@/ui/MediaView'
@@ -50,8 +50,8 @@ export function WorksPage() {
 const ICON_STYLE: Record<StageStatus, string> = { done: 'bg-brand text-white', in_progress: 'bg-accent text-ink', pending: 'border-2 border-line bg-white' }
 
 function StageRow({ stage, editable }: { stage: WorkStage; editable: boolean }) {
-  const update = useAction(stage.event_id, (status: StageStatus) => unwrap(supabase.from('work_stages').update({ status, updated_at: new Date().toISOString() }).eq('id', stage.id).select('id').single()))
-  const remove = useAction(stage.event_id, () => unwrap(supabase.from('work_stages').delete().eq('id', stage.id)))
+  const update = useAction(stage.event_id, (status: StageStatus) => unwrap(backend.from('work_stages').update({ status, updated_at: new Date().toISOString() }).eq('id', stage.id).select('id').single()))
+  const remove = useAction(stage.event_id, () => unwrap(backend.from('work_stages').delete().eq('id', stage.id)))
   return (
     <li className="flex items-center gap-3 py-3">
       <span aria-hidden="true" className={`grid size-9 shrink-0 place-items-center rounded ${ICON_STYLE[stage.status]} ${editable ? 'max-sm:hidden' : ''}`}>
@@ -71,7 +71,7 @@ function StageRow({ stage, editable }: { stage: WorkStage; editable: boolean }) 
 }
 
 function UpdateCard({ id, eventId, body, media, caption, editable }: { id: string; eventId: string; body: string; media: Media; caption: string; editable: boolean }) {
-  const remove = useAction(eventId, async () => { await unwrap(supabase.from('work_updates').delete().eq('id', id)); await removeFiles(media) }, { done: 'Novedad borrada' })
+  const remove = useAction(eventId, async () => { await unwrap(backend.from('work_updates').delete().eq('id', id)); await removeFiles(media) }, { done: 'Novedad borrada' })
   return (
     <li>
       {(media.photo_path || media.video_path || media.youtube_id) && <div className="mb-3 overflow-hidden rounded-lg"><InlineMedia media={media} alt={body} className="aspect-[4/3] w-full" /></div>}
@@ -91,7 +91,7 @@ function UpdateSheet({ eventId, onClose }: { eventId: string; onClose: () => voi
   const save = useAction(eventId, async () => {
     setProgress(0)
     const media = choice && (await uploadMedia(eventId, choice, setProgress))
-    await unwrap(supabase.from('work_updates').insert({ event_id: eventId, body: body.trim(), ...media }).select('id').single())
+    await unwrap(backend.from('work_updates').insert({ event_id: eventId, body: body.trim(), ...media }).select('id').single())
     onClose()
   }, { done: 'Novedad publicada' })
   return (
@@ -109,7 +109,7 @@ function StageSheet({ eventId, position, onClose }: { eventId: string; position:
   const [name, setName] = useState('')
   const [error, setError] = useState<string>()
   const save = useAction(eventId, async () => {
-    await unwrap(supabase.from('work_stages').insert({ event_id: eventId, name: name.trim(), position }).select('id').single())
+    await unwrap(backend.from('work_stages').insert({ event_id: eventId, name: name.trim(), position }).select('id').single())
     onClose()
   })
   return (

@@ -1,11 +1,40 @@
 {
   // Publicación en AWS Amplify. Guía completa: docs/publicar-en-aws.md
+  // Ojo: «local init» y «local backend add» reescriben este archivo y borran comentarios y spa_fallback.
   "name": "entre-todos",
   "deploy": {
-    "install": "npm ci",
+    // Versión fija: las más nuevas de npm rechazan el package-lock por un paquete opcional de Tailwind («Missing: @emnapi/runtime»)
+    "install": "npx -y npm@11.6.2 ci",
     "build": "npm run build",
     "output_directory": "dist"
   },
   // Las direcciones las resuelve el navegador: sin esto, abrir el link de un evento daría 404
-  "spa_fallback": "/index.html"
+  "spa_fallback": "/index.html",
+  // Solo para la base local: entra con las personas de prueba. Lo publicado usa «env», más abajo.
+  "backend": {
+    "auth": {
+      "appName": "Entre Todos",
+      "emailAndPassword": { "enabled": true },
+      "trustedOrigins": ["http://localhost:5173", "http://prueba.localhost:5173", "http://localhost:5174", "http://prueba.localhost:5174"]
+    }
+  },
+  // Lo publicado: solo se entra con Google. Con correo, cualquiera podría registrarse con un nombre inventado.
+  // clientId es público. El secreto se carga en AWS con «var set» y nunca va en este archivo.
+  "env": {
+    "production": {
+      "backend": {
+        "auth": {
+          "appName": "Entre Todos",
+          "emailAndPassword": { "enabled": false },
+          "session": { "expiresIn": 5184000 },
+          "socialProviders": {
+            "google": { "clientId": "943514700656-e0o74v42fmb575pmgkmeiauopka8cj9i.apps.googleusercontent.com", "clientSecret": "${env:GOOGLE_CLIENT_SECRET}" }
+          }
+        }
+      }
+    },
+    "preview": {
+      "backend": { "auth": { "appName": "Entre Todos", "emailAndPassword": { "enabled": false } } }
+    }
+  }
 }

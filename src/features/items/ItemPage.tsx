@@ -7,12 +7,13 @@ import { MoneySheet } from '@/features/contributions/MoneySheet'
 import { useBoard, useItems } from '@/features/events/api'
 import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { roomName } from '@/lib/labels'
-import { useItemPhoto } from '@/lib/photos'
-import { EMPTY_BOARD, isCovered, itemProgress } from '@/lib/progress'
+import { hasPhoto, useItemPhoto } from '@/lib/photos'
+import { EMPTY_BOARD, isCovered, itemState } from '@/lib/progress'
 import { useTheme } from '@/lib/themes'
-import { Meter, Notice } from '@/ui/Tile'
+import { Notice } from '@/ui/Tile'
 import { Button, ButtonLink } from '@/ui/controls'
 import { Avatar, LoadError, Loading } from '@/ui/misc'
+import { catalogPhoto } from './catalogPhoto'
 import { collaborateText, CoveredTag, statusText } from './ItemRow'
 
 export function ItemPage() {
@@ -24,7 +25,8 @@ export function ItemPage() {
   const boards = useBoard(event.id)
   const [open, setOpen] = useState<'gift' | 'money' | null>(null)
   const item = items.data?.find((i) => i.id === itemId)
-  const photo = useItemPhoto(item)
+  const own = useItemPhoto(item)
+  const photo = own ?? (item && !hasPhoto(item) ? catalogPhoto(item) : undefined)
   const [broken, setBroken] = useState<string>()
   if (items.error || boards.error) return <LoadError onRetry={() => { items.refetch(); boards.refetch() }} />
   if (!items.data || !boards.data) return <Loading />
@@ -33,10 +35,9 @@ export function ItemPage() {
   }
 
   const board = boards.data.items[item.id] ?? EMPTY_BOARD
-  const progress = itemProgress(item, board)
+  const state = itemState(item, board)
   const published = item.approval === 'published'
-  const canGift = published && progress.state === 'open'
-  const canShare = published && (progress.state === 'open' || progress.state === 'partial') && progress.remaining !== null
+  const missing = published && state === 'open'
   const people = board.gift ? [board.gift] : board.contributors
 
   return (
@@ -54,14 +55,8 @@ export function ItemPage() {
         <div className="mt-6"><Notice>{item.approval === 'suggested' ? 'Es una sugerencia. Falta que quien organiza la apruebe.' : 'Esta sugerencia no se sumó a la lista.'}</Notice></div>
       ) : (
         <div className="mt-6 rounded-lg border-2 border-line bg-white p-4">
-          {isCovered(progress) && <CoveredTag className="mb-2" />}
-          <p className="font-display text-2xl font-bold">{statusText({ item, board, progress }, money, theme)}</p>
-          {item.price_estimate !== null && progress.collected > 0 && (
-            <div className="mt-3">
-              <Meter fill={Math.min(1, progress.collected / item.price_estimate)} label="Plata reunida" />
-              <p className="mt-2 text-soft">Juntamos {money.format(progress.collected)} de {money.format(item.price_estimate)}{board.declared > 0 && ` (${money.format(board.declared)} por confirmar)`}{board.fromPool > 0 && `. Del pozo común: ${money.format(board.fromPool)}`}</p>
-            </div>
-          )}
+          {isCovered(state) && <CoveredTag className="mb-2" />}
+          <p className="font-display text-2xl font-bold">{statusText({ item, board, state }, money, theme)}</p>
           {people.length > 0 && (
             <div className="mt-4 flex items-center gap-3">
               <span className="flex -space-x-2">{people.slice(0, 5).map((p, i) => <Avatar key={i} name={p.name} url={p.avatar} className="size-10 border-2 border-white" />)}</span>
@@ -71,17 +66,19 @@ export function ItemPage() {
         </div>
       )}
 
-      {(canGift || canShare) && (
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {canGift && <Button onClick={() => setOpen('gift')}><Gift size={20} />Lo regalo yo</Button>}
-          {canShare && <Button variant={canGift ? 'secondary' : 'primary'} onClick={() => setOpen('money')}><HandCoins size={20} />Poner una parte</Button>}
-        </div>
+      {missing && (
+        <>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <Button onClick={() => setOpen('gift')}><Gift size={20} />Lo regalo yo</Button>
+            <Button variant="secondary" onClick={() => setOpen('money')}><HandCoins size={20} />Aportar al pozo</Button>
+          </div>
+          <p className="mt-3 text-soft">¿Es mucho para una sola persona? Pon lo que puedas en el pozo común y cuenta que te gustaría que sea para esto.</p>
+        </>
       )}
-      {canGift && !canShare && <p className="mt-3 text-sm text-soft">Para poner una parte falta que se cargue el precio.</p>}
 
-      {isAdmin && <AdminItemTools item={item} progress={progress} poolBalance={boards.data.pool.balance} />}
+      {isAdmin && <AdminItemTools item={item} state={state} poolBalance={boards.data.pool.balance} />}
       {open === 'gift' && <GiftSheet item={item} onClose={() => setOpen(null)} />}
-      {open === 'money' && <MoneySheet item={item} remaining={progress.remaining ?? 0} onClose={() => setOpen(null)} />}
+      {open === 'money' && <MoneySheet wish={item.name} onClose={() => setOpen(null)} />}
     </>
   )
 }

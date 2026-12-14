@@ -1,43 +1,48 @@
-import type { User } from '@supabase/supabase-js'
+import type { User } from '@aws-amplifygen3/backend-client-js'
 import { useQueryClient } from '@tanstack/react-query'
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { supabase } from '@/lib/supabase'
+import { createContext, useContext, useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react'
+import { backend } from '@/lib/backend'
 
 interface AuthValue { user: User | null; loading: boolean; signInWithGoogle: () => Promise<void>; signOut: () => Promise<void> }
 const AuthContext = createContext<AuthValue | null>(null)
+const store = backend.auth.$store
+const subscribe = (listener: () => void) => store.subscribe(listener)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null)
-  const [loading, setLoading] = useState(true)
+  const { data, isPending } = useSyncExternalStore(subscribe, () => store.get())
   const queryClient = useQueryClient()
 
-  useEffect(() => {
-    supabase.auth.getSession()
-      .then(({ data }) => setUser(data.session?.user ?? null))
-      .catch(() => {}) // Si falla la lectura se sigue como sin sesión, en vez de dejar la pantalla cargando
-      .finally(() => setLoading(false))
+  // Mantiene el mismo objeto si la persona no cambió: al renovar la sesión no hace falta redibujar todo
+  const last = useRef<User | null>(null)
+  if (last.current?.id !== data?.user.id) last.current = data?.user ?? null
+  const user = last.current
 
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_OUT') queryClient.clear()
-      // Mantiene el mismo objeto si el usuario no cambió: al renovar la sesión no hace falta redibujar todo
-      setUser((current) => (current?.id === session?.user.id ? current : (session?.user ?? null)))
-    })
-    return () => data.subscription.unsubscribe()
-  }, [queryClient])
+  // Al cerrar la sesión, también si fue en otra pestaña, no queda nada guardado para quien entre después
+  const previousId = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (previousId.current && previousId.current !== user?.id) queryClient.clear()
+    previousId.current = user?.id
+  }, [user, queryClient])
+
+  // La foto no viene en la sesión que ve la base: se la pasa la app. Si falla, se ve la inicial del nombre.
+  useEffect(() => {
+    if (user?.image) void backend.rpc('save_avatar', { p_url: user.image }).then(() => {}, () => {})
+  }, [user])
 
   async function signInWithGoogle() {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback`, queryParams: { prompt: 'select_account' } },
-    })
-    if (error) throw error
+    const { data, error } = await backend.auth.signIn.social({ provider: 'google', callbackURL: `${window.location.origin}/auth/callback` })
+    if (error || !data?.url) throw error ?? new Error('Google no respondió')
+    const url = new URL(data.url)
+    // Que Google deje elegir la cuenta, aunque haya una sola abierta
+    if (url.hostname === 'accounts.google.com') url.searchParams.set('prompt', 'select_account')
+    window.location.assign(url)
   }
 
   async function signOut() {
-    await supabase.auth.signOut({ scope: 'local' })
+    await backend.auth.signOut()
   }
 
-  return <AuthContext value={{ user, loading, signInWithGoogle, signOut }}>{children}</AuthContext>
+  return <AuthContext value={{ user, loading: isPending, signInWithGoogle, signOut }}>{children}</AuthContext>
 }
 
 export function useAuth() {

@@ -27,7 +27,7 @@ export function SetupGuide({ setup }: { setup: Setup }) {
     {
       id: 'prices',
       title: 'Pon los precios',
-      summary: done.prices ? 'Todos tienen precio' : !done.list ? 'Así se puede colaborar con una parte.' : `${unpriced === 1 ? 'Falta 1' : `Faltan ${unpriced}`} de ${items}. Sin precio se puede regalar entero, pero no poner una parte.`,
+      summary: done.prices ? 'Todos tienen precio' : !done.list ? 'Así se sabe cuánto cuesta cada cosa.' : `${unpriced === 1 ? 'Falta 1' : `Faltan ${unpriced}`} de ${items}. Sirven para saber cuánto cuesta cada regalo y para qué alcanza el pozo.`,
       action: done.list && <ButtonLink to={`${base}/organizar/productos`} variant={variant('prices')}>Poner precios</ButtonLink>,
     },
     {

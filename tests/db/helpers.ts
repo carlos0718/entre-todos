@@ -1,33 +1,26 @@
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { createClient, type BackendClient } from '@aws-amplifygen3/backend-client-js'
 import type { Board } from '../../src/lib/progress'
+import { localFiles } from '../../scripts/local-files.mjs'
 
-// Las claves del stack local se piden al CLI en el momento: no se guardan en el repo
-const env = Object.fromEntries(
-  execFileSync('npx', ['supabase', 'status', '-o', 'env'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-    .split('\n')
-    .map((line) => line.match(/^(\w+)="?(.*?)"?$/))
-    .filter((m) => m !== null)
-    .map((m) => [m[1], m[2]]),
-)
-const url = env.API_URL
-if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(url ?? '')) throw new Error('Estas pruebas solo corren contra el Supabase local')
+// La base local se levanta con «npm run dev:all». Su clave pública es siempre esta; no hay ninguna secreta.
+const url = execFileSync('aws', ['amplifygen3', 'local', 'status', '--output', 'text', '--query', 'data.endpoint'], { encoding: 'utf8' }).trim()
+const key = 'hpk_v1.local'
+if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(url)) throw new Error('Estas pruebas solo corren contra la base local de Amplify')
 
-const options = { auth: { persistSession: false, autoRefreshToken: false } }
-export const service = createClient(url, env.SERVICE_ROLE_KEY, options)
-export const anonymous = () => createClient(url, env.ANON_KEY, options)
+export const anonymous = () => createClient(url, key)
 
-export interface TestUser { id: string; name: string; db: SupabaseClient }
+export interface TestUser { id: string; name: string; db: BackendClient }
 
 export async function newUser(name: string): Promise<TestUser> {
   const email = `${randomUUID()}@example.test`
   const password = randomUUID()
-  const { data, error } = await service.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: name } })
-  if (error) throw error
   const db = anonymous()
-  const signIn = await db.auth.signInWithPassword({ email, password })
-  if (signIn.error) throw signIn.error
+  const { data, error } = await db.auth.signUp.email({ email, password, name })
+  if (error || !data?.user) throw error ?? new Error('No se pudo crear la persona de prueba')
   return { id: data.user.id, name, db }
 }
 
@@ -64,7 +57,36 @@ export async function newItem(admin: TestUser, eventId: string, values: Record<s
   return row.id
 }
 
-export const money = (user: TestUser, eventId: string, itemId: string | null, amount: number) =>
-  user.db.rpc('declare_money', { p_event_id: eventId, p_item_id: itemId, p_amount: amount })
+export const money = (user: TestUser, eventId: string, amount: number, wish?: string) =>
+  user.db.rpc('declare_money', { p_event_id: eventId, p_amount: amount, p_wish: wish })
+
+/** Un aporte al pozo que quien organiza ya confirmó. */
+export async function poolMoney(admin: TestUser, user: TestUser, eventId: string, amount: number) {
+  const id = await ok<string>(money(user, eventId, amount))
+  await ok(admin.db.rpc('confirm_contribution', { p_id: id }))
+  return id
+}
 
 export const board = (user: TestUser, eventId: string) => ok<Board>(user.db.rpc('get_event_board', { p_event_id: eventId }))
+
+/** Levanta functions/files con un S3 de mentira, igual que en desarrollo, y devuelve cómo llamarla. */
+export async function filesServer(root: string) {
+  const handle = localFiles({ AMPLIFY_BACKEND_URL: url, AMPLIFY_BACKEND_PUBLISHABLE_KEY: key }, root)
+  const server = createServer((request, response) => void handle(request, response, () => response.writeHead(404).end()))
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  const call = async (user: TestUser | null, body: unknown) => {
+    const token = user && (await user.db.auth.token()).data?.token
+    const response = await fetch(`${origin}/local-files`, { method: 'POST', headers: token ? { authorization: `Bearer ${token}` } : {}, body: JSON.stringify(body) })
+    return { status: response.status, body: await response.json() }
+  }
+  const upload = async (user: TestUser | null, path: string, bytes: number) => {
+    const signed = await call(user, { action: 'upload', path })
+    if (signed.status !== 200) return signed.status
+    const form = new FormData()
+    for (const [name, value] of Object.entries<string>(signed.body.fields)) form.append(name, value)
+    form.append('file', new Blob([new Uint8Array(bytes)]))
+    return (await fetch(signed.body.url, { method: 'POST', body: form })).status
+  }
+  return { call, upload, close: () => server.close() }
+}

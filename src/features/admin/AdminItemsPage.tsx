@@ -4,7 +4,7 @@ import { useBoard, useItems } from '@/features/events/api'
 import { useEvent } from '@/features/events/EventLayout'
 import { ItemForm } from '@/features/items/ItemForm'
 import { ItemRow } from '@/features/items/ItemRow'
-import { itemProgress } from '@/lib/progress'
+import { itemState } from '@/lib/progress'
 import { starterItems, useTheme } from '@/lib/themes'
 import { Sheet } from '@/ui/Sheet'
 import { Button } from '@/ui/controls'
@@ -22,8 +22,8 @@ export function AdminItemsPage() {
   const [imageOf, setImageOf] = useState<string | null>(null)
   if (items.error || board.error) return <LoadError onRetry={() => { items.refetch(); board.refetch() }} />
   if (!items.data || !board.data) return <Loading />
-  const rows = items.data.filter((item) => item.approval === 'published').map((item) => ({ item, board: board.data.items[item.id], progress: itemProgress(item, board.data.items[item.id]) }))
-  const unpriced = rows.filter((row) => row.item.price_estimate === null && row.progress.state === 'open')
+  const rows = items.data.filter((item) => item.approval === 'published').map((item) => ({ item, board: board.data.items[item.id], state: itemState(item, board.data.items[item.id]) }))
+  const unpriced = rows.filter((row) => row.item.price_estimate === null && row.state === 'open')
   const pictured = items.data.find((item) => item.id === imageOf)
   const rest = rows.filter((row) => !unpriced.includes(row))
 
@@ -43,7 +43,7 @@ export function AdminItemsPage() {
       )}
       {unpriced.length > 0 && (
         <Section title={`Sin precio (${unpriced.length})`}>
-          <p className="mb-3 text-soft">Entra a cada uno y toca «Editar» para ponerle precio. Así también se puede colaborar con una parte.</p>
+          <p className="mb-3 text-soft">Entra a cada uno y toca «Editar» para ponerle precio. Así se sabe cuánto cuesta regalarlo y para qué alcanza el pozo.</p>
           <ul className="divide-y-2 divide-line border-y-2 border-line">{unpriced.map((row) => <ItemRow key={row.item.id} {...row} base={base} onImage={() => setImageOf(row.item.id)} />)}</ul>
         </Section>
       )}

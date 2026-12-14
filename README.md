@@ -1,29 +1,30 @@
 # Entre Todos
 
-Web para equipar una casa entre familia y amigos. Cada evento tiene su lista de productos; la gente regala algo entero, pone una parte o aporta a un pozo común. El progreso se ve como un piso de losetas que se va pintando.
+Web para equipar una casa entre familia y amigos. Cada evento tiene su lista de productos; la gente regala algo entero o pone lo que puede en un pozo común, con el que se compra lo que nadie regaló. El progreso se ve como un piso de losetas que se va pintando.
 
 ## Cómo funciona
 
 - **Link del evento:** `/<evento>/<familia>?clave=<clave>`. La clave suma a la persona al evento y después desaparece de la dirección.
 - **Plata:** la app no mueve dinero. Muestra los datos para transferir (Yape, Plin, CCI…), la persona transfiere por su cuenta y avisa; quien organiza confirma que llegó.
+- **Pozo:** nadie pone plata en un producto puntual, así no queda atada a algo que no se completa. Quien organiza toca «Comprar con el pozo» y el producto queda conseguido. La página del pozo muestra para qué alcanza (`poolReach` en `src/lib/progress.ts`).
 - **Arranque:** al crear un evento, Organizar muestra una guía (lista, precios, datos para transferir, link). Los pasos se deducen de los datos (`src/features/admin/setup.ts`) y la guía desaparece cuando hay lista y entró alguien más.
-- **Página:** cada evento elige una plantilla (`src/lib/themes.ts`) que cambia colores, letra, dibujo del mosaico (`src/ui/Tile.tsx`), palabras, categorías y lista inicial. En Organizar → Página también se cargan la portada, la galería y el mensaje, y se ordenan las secciones del inicio. El inicio abre con tarjetas (`src/features/events/HomeCards.tsx`); la primera es una foto o un video de la persona y se prende o apaga desde ahí. Lo que ya está cubierto (regalado, con la plata reunida o comprado) lleva la etiqueta «¡Conseguido!» en la lista y tiene su sección en el inicio. Cada plantilla trae sus adornos (`src/ui/Decor.tsx`): guirnalda, dibujos en los bordes y una lluvia corta al abrir el inicio; se apagan desde ahí mismo y la lluvia respeta «reducir movimiento». «Ver como invitado» muestra el evento sin las herramientas de admin.
+- **Página:** cada evento elige una plantilla (`src/lib/themes.ts`) que cambia colores, letra, dibujo del mosaico (`src/ui/Tile.tsx`), palabras, categorías y lista inicial. En Organizar → Página también se cargan la portada, la galería y el mensaje, y se ordenan las secciones del inicio. El inicio abre con tarjetas (`src/features/events/HomeCards.tsx`); la primera es una foto o un video de la persona y se prende o apaga desde ahí. Lo que ya está cubierto (regalado, a cargo del pozo o comprado) lleva la etiqueta «¡Conseguido!» en la lista y tiene su sección en el inicio. Cada plantilla trae sus adornos (`src/ui/Decor.tsx`): guirnalda, dibujos en los bordes y una lluvia corta al abrir el inicio; se apagan desde ahí mismo y la lluvia respeta «reducir movimiento». «Ver como invitado» muestra el evento sin las herramientas de admin.
 - **Imágenes de los productos:** en Organizar → Productos, tocar la miniatura permite subir una foto, pegarla o usar el link de una imagen (`src/lib/imageLink.ts`: guarda una copia si el sitio lo permite; si no, queda el link en `photo_url`) o elegir un dibujo (`src/features/items/itemIcon.ts`). «Elegir del catálogo» suma productos precargados de la plantilla (`starter` y `more` en `src/lib/themes.ts`).
-- **Videos:** se convierten a MP4 de 720p en el teléfono antes de subirlos (`src/lib/video.ts`), hasta 50 MB y unos 5 minutos. Los más largos van por link de YouTube no listado. Suben videos solo los admins (bucket `event-videos`).
+- **Videos:** se convierten a MP4 de 720p en el teléfono antes de subirlos (`src/lib/video.ts`), hasta 50 MB y unos 5 minutos. Los más largos van por link de YouTube no listado. Suben videos solo los admins y cada archivo queda anotado en la tabla `files`.
 - **Moneda:** cada evento elige la suya (`src/lib/currency.ts`), con sus separadores, centavos y nombre de los datos para transferir. Al cambiarla se pueden convertir los precios con el tipo de cambio que escriba el admin (`change_currency`); los aportes nunca se convierten, porque son plata ya transferida.
-- **Privacidad:** todos ven quién colaboró y cuánto se juntó. El monto de cada uno lo ven solo esa persona y quienes organizan. Si en un producto aportó una sola persona, su monto se deduce del total.
+- **Privacidad:** todos ven quién aportó al pozo y cuánto hay. El monto de cada uno, y para qué le gustaría que se use, lo ven solo esa persona y quienes organizan. Mientras haya aportado una sola persona, su monto se deduce del total.
 - **Idioma:** español peruano: trato de «tú» y palabras de Perú (refrigeradora, sala, ropero). Las claves internas como `living` o `heladera` están guardadas en la base y no se cambian.
 
 ## Desarrollo
 
-Hace falta Node 22 o superior y Docker.
+Hace falta Node 24 o superior, Docker y la herramienta de AWS (`brew install awscli`). No hace falta cuenta de AWS.
 
 ```bash
 npm install
-npm run db:start      # Supabase local; muestra la URL y la clave publicable
-cp .env.example .env.local   # completar con esos valores
-npm run dev           # http://localhost:5173
+npm run dev:all       # base local de Amplify y web en http://localhost:5173
 ```
+
+Las fotos y videos se guardan en `.files.local/`, en lugar de S3. Para entrar con dos personas a la vez, usar también `http://prueba.localhost:5173`.
 
 En local hay botones para entrar como personas de prueba, sin Google. No existen en el build de producción.
 
@@ -37,11 +38,16 @@ En local hay botones para entrar como personas de prueba, sin Google. No existen
 
 ## Estructura
 
-- `supabase/migrations/`: tablas, permisos (RLS) y funciones. **Las reglas viven aquí**, no en las pantallas.
+- `migrations/`: tablas, permisos (RLS) y funciones. **Las reglas viven aquí**, no en las pantallas.
 - `src/features/`: `auth`, `events`, `items`, `contributions`, `works` y `admin`.
 - `src/lib/`: cálculos de progreso, formato, errores y fotos. `src/ui/`: componentes compartidos.
-- `tests/db/`: pruebas contra la base.
+- `functions/files/`: función que firma los links de fotos y videos en S3. No tiene permisos sobre la base: consulta con la sesión de cada persona.
+- `tests/db/`: pruebas contra la base y contra esa función.
 
 ## Puesta en producción
 
-La web va en AWS Amplify y la base en Supabase. El paso a paso está en [docs/publicar-en-aws.md](docs/publicar-en-aws.md).
+La web, la base y el ingreso van en AWS Amplify; las fotos y videos, en S3. El paso a paso está en [docs/publicar-en-aws.md](docs/publicar-en-aws.md).
+
+## Fotos del catálogo
+
+Los productos precargados muestran una foto de `public/catalogo/`, que se reconoce por el nombre del producto (`src/features/items/catalogPhoto.ts`). Si alguien sube su propia foto o elige un dibujo, eso gana. Las fotos son de Pixabay, guardadas como copia; la página de origen de cada una está en `catalogPhotos.json`. Para sumar una: agregar la búsqueda en `scripts/catalog-queries.json` y usar `scripts/catalog-photos.mjs`.

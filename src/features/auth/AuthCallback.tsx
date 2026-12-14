@@ -5,7 +5,7 @@ import { Loading } from '@/ui/misc'
 import { useAuth } from './AuthProvider'
 import { clearReturnTo, readReturnTo } from './returnTo'
 
-/** Google vuelve aquí. El cliente de Supabase lee la sesión de la URL; después se sigue a donde iba la persona. */
+/** Google vuelve aquí. El cliente de Amplify ya completó el ingreso; se sigue a donde iba la persona. */
 export function AuthCallback() {
   const { user, loading } = useAuth()
   const navigate = useNavigate()

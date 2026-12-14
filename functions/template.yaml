@@ -1,0 +1,49 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Entre Todos - fotos y videos privados
+
+Parameters:
+  BackendUrl: { Type: String }
+  PublishableKey: { Type: String }
+  AppOrigin: { Type: String, Description: 'Direccion de la web, sin barra final' }
+
+Resources:
+  Files:
+    Type: AWS::S3::Bucket
+    # Si algún día se borra esta pila, las fotos quedan
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      OwnershipControls: { Rules: [{ ObjectOwnership: BucketOwnerEnforced }] }
+      CorsConfiguration:
+        CorsRules:
+          - { AllowedOrigins: [!Ref AppOrigin], AllowedMethods: [GET, POST], AllowedHeaders: ['*'], MaxAge: 3600 }
+
+  FilesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: files/
+      Handler: index.handler
+      Runtime: nodejs24.x
+      Architectures: [arm64]
+      MemorySize: 512
+      Timeout: 15
+      Environment:
+        Variables:
+          AMPLIFY_BACKEND_URL: !Ref BackendUrl
+          AMPLIFY_BACKEND_PUBLISHABLE_KEY: !Ref PublishableKey
+          BUCKET: !Ref Files
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+              Resource: !Sub '${Files.Arn}/*'
+      # Sin permisos sobre la base: cada pedido trae la sesión de la persona y la base decide
+      FunctionUrlConfig:
+        AuthType: NONE
+        Cors: { AllowOrigins: [!Ref AppOrigin], AllowHeaders: [authorization, content-type], AllowMethods: [POST], MaxAge: 3600 }
+
+Outputs:
+  FilesUrl:
+    Value: !GetAtt FilesFunctionUrl.FunctionUrl
