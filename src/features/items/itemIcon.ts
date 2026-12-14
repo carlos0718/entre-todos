@@ -26,6 +26,7 @@ export const DRAWING_KEYS = Object.keys(DRAWINGS) as Drawing[]
 // Reconoce los nombres de Perú y los de otros países, porque cada uno escribe como habla.
 // Se busca en el nombre ya sin tildes ni mayúsculas. Gana la primera que coincide, así que lo específico va antes.
 const BY_NAME: [RegExp, Drawing][] = [
+  [/canasta|viveres|abarrotes/, 'comida'], [/azucar/, 'vaso'],
   [/(^|-)tina/, 'banera'], [/panalera/, 'mochila'], [/movil|monitor/, 'luna'],
   [/silla-para-el-auto|butaca/, 'auto'], [/silla-para-comer|trona/, 'bebe'], [/(^|-)coche|silla-de-paseo|bebe|bodies|enteri[tz]o/, 'bebe'], [/cuna|cambiador/, 'cama-chica'],
   [/lamparas?-de-(noche|mesa)/, 'velador'], [/velador|mesa-de-(luz|noche)/, 'mesa'], [/tostadora|sandwich/, 'tostadora'],

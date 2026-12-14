@@ -41,8 +41,8 @@ export interface Theme {
 export type ThemeId = 'casa' | 'navidad' | 'bebe' | 'cumple' | 'casamiento'
 
 const home = {
-  rooms: ['cocina', 'living', 'comedor', 'dormitorio', 'bano', 'lavadero', 'general'],
-  roomNames: { general: 'Toda la casa' },
+  rooms: ['cocina', 'living', 'comedor', 'dormitorio', 'bano', 'lavadero', 'comida', 'general'],
+  roomNames: { comida: 'Víveres', general: 'Toda la casa' },
   roomLabel: 'Ambiente',
   anyRoom: 'Todos los ambientes',
   date: 'Mudanza estimada',
@@ -59,9 +59,10 @@ const home = {
   starterSummary: 'cosas típicas de una casa, como refrigeradora, cama y vajilla',
   starter: [
     ['cocina', 'essential', ['Refrigeradora', 'Cocina', 'Hervidor eléctrico', 'Ollas y sartenes', 'Vajilla y cubiertos']],
-    ['dormitorio', 'essential', ['Cama y colchón', 'Sábanas y edredón', 'Ropero o cómoda']],
+    ['dormitorio', 'essential', ['Cama', 'Colchón', 'Sábanas y edredón', 'Ropero o cómoda']],
     ['bano', 'essential', ['Toallas', 'Cortina de baño']],
     ['comedor', 'essential', ['Mesa y sillas']],
+    ['comida', 'essential', ['Canasta de víveres']],
     ['general', 'essential', ['Lámparas y focos']],
     ['lavadero', 'later', ['Lavadora', 'Tendedero y plancha']],
     ['cocina', 'later', ['Microondas', 'Licuadora']],
@@ -71,9 +72,10 @@ const home = {
     ['cocina', 'later', ['Congeladora', 'Olla arrocera', 'Horno eléctrico', 'Cafetera', 'Tostadora', 'Batidora', 'Sanguchera', 'Vasos y copas', 'Cuchillos y tabla de picar', 'Táperes', 'Escurridor de platos', 'Tacho de basura']],
     ['living', 'later', ['Mesa de centro', 'Estante para libros', 'Lámpara de pie', 'Mueble para televisor', 'Reloj de pared', 'Parlante']],
     ['comedor', 'later', ['Manteles', 'Individuales', 'Aparador con estantes']],
-    ['dormitorio', 'later', ['Almohadas', 'Frazada', 'Velador', 'Lámpara de noche', 'Espejo', 'Colgadores']],
+    ['dormitorio', 'later', ['Almohadas', 'Frazada', 'Mesa de noche o velador', 'Lámpara de noche', 'Espejo', 'Colgadores']],
     ['bano', 'later', ['Botiquín', 'Alfombra de baño', 'Cesto para ropa']],
     ['lavadero', 'later', ['Secadora', 'Aspiradora', 'Artículos de limpieza']],
+    ['comida', 'later', ['Arroz', 'Fideos', 'Aceite', 'Azúcar y sal', 'Menestras', 'Conservas', 'Leche', 'Huevos', 'Frutas y verduras', 'Café e infusiones', 'Agua']],
     ['general', 'later', ['Estufa', 'Ventilador', 'Aire acondicionado', 'Internet', 'Herramientas']],
   ],
 } satisfies Partial<Theme>
@@ -204,7 +206,7 @@ export const THEMES: Record<ThemeId, Theme> = {
       ['musica', 'later', ['DJ o banda', 'Hora loca']],
       ['viaje', 'later', ['Excursiones', 'Traslados', 'Maletín de mano']],
       ['cocina', 'later', ['Ollas y sartenes', 'Olla arrocera', 'Hervidor eléctrico', 'Licuadora', 'Microondas']],
-      ['dormitorio', 'later', ['Almohadas', 'Toallas', 'Lámparas de noche']],
+      ['dormitorio', 'later', ['Cama', 'Colchón', 'Almohadas', 'Toallas', 'Mesa de noche o velador', 'Lámparas de noche']],
       ['living', 'later', ['Sofá', 'Televisor', 'Cuadros y portarretratos', 'Alfombra', 'Plantas']],
       ['general', 'later', ['Anillos', 'Vestido y terno', 'Alquiler del local', 'Fotógrafo', 'Invitaciones', 'Recuerdos para invitados']],
     ],
