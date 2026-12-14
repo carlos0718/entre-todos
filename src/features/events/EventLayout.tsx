@@ -41,7 +41,8 @@ export function EventLayout() {
     if (code && opened.data) navigate(location.pathname, { replace: true })
   }, [code, opened.data, navigate, location.pathname])
 
-  useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
+  // Los links con # llevan a un campo, y esa pantalla se encarga de mostrarlo
+  useEffect(() => { if (!location.hash) window.scrollTo(0, 0) }, [location.pathname, location.hash])
 
   if (opened.isPending) return <Loading />
   const invalid = errorCode(opened.error) === 'INVALID_INVITE'

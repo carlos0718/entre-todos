@@ -135,18 +135,24 @@ export type Database = {
       }
       event_members: {
         Row: {
+          contact_name: string | null
+          contact_phone: string | null
           event_id: string
           joined_at: string
           role: Database["public"]["Enums"]["member_role"]
           user_id: string
         }
         Insert: {
+          contact_name?: string | null
+          contact_phone?: string | null
           event_id: string
           joined_at?: string
           role?: Database["public"]["Enums"]["member_role"]
           user_id: string
         }
         Update: {
+          contact_name?: string | null
+          contact_phone?: string | null
           event_id?: string
           joined_at?: string
           role?: Database["public"]["Enums"]["member_role"]
@@ -600,6 +606,10 @@ export type Database = {
       }
       rotate_invite: { Args: { p_event_id: string }; Returns: string }
       save_avatar: { Args: { p_url: string }; Returns: undefined }
+      set_contact: {
+        Args: { p_event_id: string; p_name: string; p_phone?: string }
+        Returns: undefined
+      }
       set_member_role: {
         Args: {
           p_event_id: string

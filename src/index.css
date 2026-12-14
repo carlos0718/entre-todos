@@ -72,7 +72,8 @@
 }
 
 @layer base {
-  html { font-size: 112.5%; color-scheme: light; }
+  /* Lo que se enfoca no queda debajo del menú fijo */
+  html { font-size: 112.5%; color-scheme: light; scroll-padding-block: 1rem 7rem; }
   body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); line-height: 1.5; }
   h1, h2, h3 { font-family: var(--font-display); font-weight: var(--font-weight-bold); line-height: 1.15; letter-spacing: -0.015em; text-wrap: balance; }
   /* Algunas tipografías dibujan los números como minúsculas, y el cero se confunde con una «o» */

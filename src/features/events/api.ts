@@ -61,7 +61,7 @@ export const useGallery = (eventId: string) =>
 export const useMembers = (eventId: string) =>
   useQuery({
     queryKey: key(eventId, 'members'),
-    queryFn: () => unwrap(backend.from('event_members').select('role, joined_at, profile:profiles(id, full_name, avatar_url)').eq('event_id', eventId).order('joined_at')),
+    queryFn: () => unwrap(backend.from('event_members').select('role, joined_at, contact_name, contact_phone, profile:profiles(id, full_name, avatar_url)').eq('event_id', eventId).order('joined_at')),
   })
 
 export const useMyContributions = (eventId: string, userId: string) =>
