@@ -69,12 +69,14 @@ export function EventLayout() {
     <Decorated on={context.event.show_decor}>
     <div className="mx-auto min-h-dvh max-w-3xl pb-28">
       <header className="flex items-center justify-between gap-3 px-4 pt-4">
-        <Link to={context.base} className="min-w-0 rounded">
-          {/* En el inicio el nombre ya está en grande en la portada */}
-          {!isHome && <span className="line-clamp-2 font-display text-lg font-bold leading-tight">{context.event.name}</span>}
-          <span className={isHome ? 'line-clamp-2 font-display text-lg leading-tight font-bold' : 'block truncate text-sm text-soft'}>{context.event.family_name}</span>
-        </Link>
-        <div className="flex shrink-0 items-center">
+        {/* En el inicio, el evento y la familia ya están en grande en la portada */}
+        {!isHome && (
+          <Link to={context.base} className="min-w-0 rounded">
+            <span className="line-clamp-2 font-display text-lg font-bold leading-tight">{context.event.name}</span>
+            <span className="block truncate text-sm text-soft">{context.event.family_name}</span>
+          </Link>
+        )}
+        <div className="ml-auto flex shrink-0 items-center">
           {context.isAdmin && <AdminLink {...context} />}
           <AccountMenu role={context.isAdmin ? 'Eres admin de este evento.' : 'Colaboras en este evento. El panel lo ven solo sus admins.'} adminTo={context.isAdmin ? `${context.base}/organizar` : undefined} onShowAsGuest={context.isAdmin ? context.showAsGuest : undefined} />
         </div>

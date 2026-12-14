@@ -30,6 +30,7 @@ export function HomeCards({ rows, cover }: { rows: ItemRowData[]; cover?: EventM
         {person}
         <div className={person ? 'p-5' : 'pb-2'}>
           <h1 id="event-name" className={`break-words ${person ? 'text-4xl' : 'text-5xl'}`}>{event.name}</h1>
+          <p className={`mt-1 font-display leading-tight font-bold break-words text-brand ${person ? 'text-xl' : 'text-2xl'}`}>{event.family_name}</p>
           {cover?.caption && <p className="mt-1.5 text-soft">{cover.caption}</p>}
         </div>
       </div>
