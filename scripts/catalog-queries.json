@@ -51,7 +51,6 @@
   "cesto-para-ropa": "laundry basket",
   "secadora": "laundry dryer",
   "aspiradora": "vacuum cleaner",
-  "articulos-de-limpieza": "cleaning supplies",
   "estufa": "heater radiator",
   "ventilador": "electric fan",
   "aire-acondicionado": "air conditioner",
@@ -170,5 +169,18 @@
   "huevos": "eggs carton",
   "frutas-y-verduras": "fruits vegetables",
   "cafe-e-infusiones": "tea coffee beans",
-  "agua": "water bottle"
+  "agua": "water bottle",
+  "limpiadores-y-desinfectantes": "cleaning supplies",
+  "pack-de-jabones": "soap bars",
+  "combo-de-escoba-recogedor-y-trapeador": "broom dustpan",
+  "detergente-para-ropa": "laundry detergent",
+  "champu-y-acondicionador": "shampoo bottles",
+  "papel-higienico": "toilet paper rolls",
+  "pasta-y-cepillos-de-dientes": "toothbrush toothpaste",
+  "lavavajillas": "dish soap washing dishes",
+  "suavizante": "fabric softener laundry",
+  "esponjas-y-panos": "cleaning sponge",
+  "guantes-de-limpieza": "rubber gloves cleaning",
+  "balde": "bucket mop",
+  "bolsas-de-basura": "garbage bags"
 }

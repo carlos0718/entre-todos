@@ -42,7 +42,7 @@ export type ThemeId = 'casa' | 'navidad' | 'bebe' | 'cumple' | 'casamiento'
 
 const home = {
   rooms: ['cocina', 'living', 'comedor', 'dormitorio', 'bano', 'lavadero', 'comida', 'general'],
-  roomNames: { comida: 'Víveres', general: 'Toda la casa' },
+  roomNames: { lavadero: 'Lavandería y limpieza', comida: 'Víveres', general: 'Toda la casa' },
   roomLabel: 'Ambiente',
   anyRoom: 'Todos los ambientes',
   date: 'Mudanza estimada',
@@ -60,7 +60,8 @@ const home = {
   starter: [
     ['cocina', 'essential', ['Refrigeradora', 'Cocina', 'Hervidor eléctrico', 'Ollas y sartenes', 'Vajilla y cubiertos']],
     ['dormitorio', 'essential', ['Cama', 'Colchón', 'Sábanas y edredón', 'Ropero o cómoda']],
-    ['bano', 'essential', ['Toallas', 'Cortina de baño']],
+    ['bano', 'essential', ['Toallas', 'Cortina de baño', 'Pack de jabones']],
+    ['lavadero', 'essential', ['Combo de escoba, recogedor y trapeador', 'Detergente para ropa']],
     ['comedor', 'essential', ['Mesa y sillas']],
     ['comida', 'essential', ['Canasta de víveres']],
     ['general', 'essential', ['Lámparas y focos']],
@@ -73,8 +74,8 @@ const home = {
     ['living', 'later', ['Mesa de centro', 'Estante para libros', 'Lámpara de pie', 'Mueble para televisor', 'Reloj de pared', 'Parlante']],
     ['comedor', 'later', ['Manteles', 'Individuales', 'Aparador con estantes']],
     ['dormitorio', 'later', ['Almohadas', 'Frazada', 'Mesa de noche o velador', 'Lámpara de noche', 'Espejo', 'Colgadores']],
-    ['bano', 'later', ['Botiquín', 'Alfombra de baño', 'Cesto para ropa']],
-    ['lavadero', 'later', ['Secadora', 'Aspiradora', 'Artículos de limpieza']],
+    ['bano', 'later', ['Botiquín', 'Alfombra de baño', 'Champú y acondicionador', 'Papel higiénico', 'Pasta y cepillos de dientes', 'Cesto para ropa']],
+    ['lavadero', 'later', ['Secadora', 'Aspiradora', 'Limpiadores y desinfectantes', 'Lavavajillas', 'Suavizante', 'Esponjas y paños', 'Guantes de limpieza', 'Balde', 'Bolsas de basura']],
     ['comida', 'later', ['Arroz', 'Fideos', 'Aceite', 'Azúcar y sal', 'Menestras', 'Conservas', 'Leche', 'Huevos', 'Frutas y verduras', 'Café e infusiones', 'Agua']],
     ['general', 'later', ['Estufa', 'Ventilador', 'Aire acondicionado', 'Internet', 'Herramientas']],
   ],

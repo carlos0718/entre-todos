@@ -26,7 +26,7 @@ export const DRAWING_KEYS = Object.keys(DRAWINGS) as Drawing[]
 // Reconoce los nombres de Perú y los de otros países, porque cada uno escribe como habla.
 // Se busca en el nombre ya sin tildes ni mayúsculas. Gana la primera que coincide, así que lo específico va antes.
 const BY_NAME: [RegExp, Drawing][] = [
-  [/canasta|viveres|abarrotes/, 'comida'], [/azucar/, 'vaso'],
+  [/canasta|viveres|abarrotes/, 'comida'], [/azucar/, 'vaso'], [/jabon|champu|acondicionador|detergente|suavizante|cepillos/, 'gotas'],
   [/(^|-)tina/, 'banera'], [/panalera/, 'mochila'], [/movil|monitor/, 'luna'],
   [/silla-para-el-auto|butaca/, 'auto'], [/silla-para-comer|trona/, 'bebe'], [/(^|-)coche|silla-de-paseo|bebe|bodies|enteri[tz]o/, 'bebe'], [/cuna|cambiador/, 'cama-chica'],
   [/lamparas?-de-(noche|mesa)/, 'velador'], [/velador|mesa-de-(luz|noche)/, 'mesa'], [/tostadora|sandwich/, 'tostadora'],
@@ -34,7 +34,7 @@ const BY_NAME: [RegExp, Drawing][] = [
   [/olla|sarten/, 'cocina'], [/cocina|horno|anafe/, 'horno'], [/vaso|copas|hielo/, 'vaso'], [/vajilla|cubierto|plato/, 'cubiertos'], [/mamadera|biberon|esterilizador/, 'mamadera'],
   [/torta/, 'torta'], [/^comida|pizza|empanada/, 'comida'], [/mesa-(de-)?dulce|postre|bocadito/, 'porcion'], [/gaseosa/, 'gaseosa'], [/bebida|vino|copa/, 'vino'], [/globo/, 'globo'], [/guirnalda|banderin|cotillon|pica-pica|serpentina|hora-loca|pinata|carteles/, 'fiesta'], [/vela(s|$)/, 'vela'],
   [/cama|colchon|sommier/, 'cama'], [/sabana|acolchado|edredon|frazada|manta|almohada/, 'cama-chica'], [/placard|comoda|ropero|armario|estante|biblioteca|botiquin|rack/, 'mueble'],
-  [/ducha|cortina-de-bano/, 'ducha'], [/inodoro/, 'inodoro'], [/toall|banera/, 'banera'], [/panal|crema/, 'gotas'], [/tacho|basura|escoba|limpieza|aspiradora/, 'limpieza'],
+  [/ducha|cortina-de-bano/, 'ducha'], [/inodoro/, 'inodoro'], [/toall|banera/, 'banera'], [/panal|crema/, 'gotas'], [/tacho|basura|escoba|limpi(eza|ador)|aspiradora|balde|esponja|lavavajilla/, 'limpieza'],
   [/lavarropas|lavadora|secarropas|secadora/, 'lavarropas'], [/plancha|tender|tendedero|ropa|babero|percha|colgador/, 'ropa'],
   [/sillon|sofa/, 'sillon'], [/(^|-)(tele|tv|smart)/, 'tele'], [/cortina/, 'cortina'], [/alfombra/, 'alfombra'], [/cuadro|portarretrato|espejo/, 'cuadro'], [/flor|centros-de-mesa/, 'flores'], [/planta/, 'planta'],
   [/estufa|calefactor|caloventor/, 'calefaccion'], [/ventilador|aire-acondicionado/, 'ventilador'], [/herramienta|taladro/, 'herramientas'], [/internet|wifi|router/, 'internet'],
