@@ -8,7 +8,7 @@ Guía: [docs/publicar-en-aws.md](docs/publicar-en-aws.md)
 - [x] App creada en Amplify y publicada: https://entre-todos.amplify.app
 - [x] App conectada a GitHub: cada push a `amplify-db` se publica solo
 - [x] Ingreso con Google funcionando
-- [ ] Función de fotos y videos publicada (`scripts/deploy-files.sh`)
+- [x] Función de fotos y videos publicada (`scripts/deploy-files.sh`)
 - [ ] Probar el link desde WhatsApp en Android y iPhone
 - [ ] Probar subir un video grabado con un iPhone y otro con un Android (se convierten en el teléfono)
 - [ ] Crear el evento real, cargar los datos para transferir y los precios

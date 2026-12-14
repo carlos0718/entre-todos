@@ -5,7 +5,7 @@ Description: Entre Todos - fotos y videos privados
 Parameters:
   BackendUrl: { Type: String }
   PublishableKey: { Type: String }
-  AppOrigin: { Type: String, Description: Direccion de la web, sin barra final }
+  AppOrigin: { Type: String, Description: 'Direccion de la web, sin barra final' }
 
 Resources:
   Files:

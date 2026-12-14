@@ -9,7 +9,7 @@ Región: **us-east-1 (Virginia)**, la más cercana a Perú de las que ofrecen ba
 
 ## Lo que solo puede hacer el dueño de la cuenta
 
-1. **Cuenta de AWS:** crearla en <https://aws.amazon.com> (pide una tarjeta), activar la verificación en dos pasos y poner una alerta de gastos de US$ 1 en **Billing → Budgets**.
+1. **Cuenta de AWS:** crearla en <https://aws.amazon.com> (pide una tarjeta), activar la verificación en dos pasos y poner una alerta de gastos de US$ 1 en **Billing → Budgets**, del tipo **Cost budget** (no el de IA, que solo cuenta Bedrock y similares). AWS pide verificar el correo que recibe el aviso.
 2. **Entrar desde la terminal.** Abre el navegador; la contraseña se escribe ahí:
 
    ```bash
@@ -62,7 +62,7 @@ En <https://console.cloud.google.com>, con un proyecto nuevo:
 ./scripts/deploy-files.sh https://<dirección de la web>
 ```
 
-Crea el espacio privado en S3 y la función, y le pasa sus direcciones a la web. Después, guardar el cambio de `amplify.jsonc`, subirlo a GitHub y publicar:
+Crea el espacio privado en S3 y la función, y le pasa sus direcciones a la web. Después hay que volver a publicar la web para que las use:
 
 ```bash
 aws amplifygen3 deploy --env production
