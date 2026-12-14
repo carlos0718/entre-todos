@@ -206,6 +206,7 @@ export type Database = {
       }
       events: {
         Row: {
+          contact_message: string | null
           cover_id: string | null
           created_at: string
           created_by: string
@@ -228,6 +229,7 @@ export type Database = {
           theme: string
         }
         Insert: {
+          contact_message?: string | null
           cover_id?: string | null
           created_at?: string
           created_by: string
@@ -250,6 +252,7 @@ export type Database = {
           theme?: string
         }
         Update: {
+          contact_message?: string | null
           cover_id?: string | null
           created_at?: string
           created_by?: string

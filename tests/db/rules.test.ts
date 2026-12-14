@@ -253,6 +253,22 @@ describe('aportes', () => {
   })
 })
 
+describe('mensaje de WhatsApp', () => {
+  test('solo lo cambia quien organiza, con un largo razonable', async () => {
+    const owner = await newUser('Olga')
+    const guest = await newUser('Ana')
+    const e = await newEvent(owner)
+    await ok(join(guest, e))
+    const write = (user: TestUser, contact_message: string | null) => user.db.from('events').update({ contact_message }).eq('id', e.id).select('contact_message')
+
+    expect(await ok(write(guest, 'Hola'))).toEqual([])
+    expect(await ok(write(owner, 'Hola, Olga.'))).toEqual([{ contact_message: 'Hola, Olga.' }])
+    expect(await ok(guest.db.from('events').select('contact_message').eq('id', e.id).single())).toEqual({ contact_message: 'Hola, Olga.' })
+    for (const invalid of ['   ', 'a'.repeat(201)]) expect(await fails(write(owner, invalid))).toContain('events_contact_message_length')
+    expect(await ok(write(owner, null))).toEqual([{ contact_message: null }])
+  })
+})
+
 describe('pozo', () => {
   test('solo se usa plata confirmada, por un admin, una vez por producto y sin pasarse', async () => {
     const e = await newEvent(admin)

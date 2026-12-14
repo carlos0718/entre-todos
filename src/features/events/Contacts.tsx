@@ -3,7 +3,7 @@ import { whatsappLink } from '@/lib/phone'
 import { ButtonLink } from '@/ui/controls'
 import { Avatar, Section } from '@/ui/misc'
 import { useMembers } from './api'
-import { contactsOf } from './contactList'
+import { contactMessage, contactsOf } from './contactList'
 import { useEvent } from './EventLayout'
 
 /** Las personas a contactar, con un botón para escribirles si tienen cargado su WhatsApp. Con `about`, el mensaje ya nombra el producto. */
@@ -20,7 +20,7 @@ export function Contacts({ about }: { about?: string }) {
             <Avatar name={profile.full_name} url={profile.avatar_url} className="size-12" />
             <span className="min-w-0 flex-1 leading-snug font-semibold wrap-anywhere">{profile.full_name}{me && ' (tú)'}</span>
             {phone && !me && (
-              <a href={whatsappLink(phone, `Hola, te escribo por ${event.name}. ${about ? `Tengo una consulta sobre «${about}»: ` : ''}`)} target="_blank" rel="noopener noreferrer" aria-label={`Escribirle a ${profile.full_name} por WhatsApp`}
+              <a href={whatsappLink(phone, contactMessage(event, about))} target="_blank" rel="noopener noreferrer" aria-label={`Escribirle a ${profile.full_name} por WhatsApp`}
                 className="inline-flex min-h-12 shrink-0 items-center gap-2 rounded-lg bg-brand px-4 font-semibold text-white hover:bg-brand-dark"><MessageCircle size={20} aria-hidden="true" />WhatsApp</a>
             )}
           </li>

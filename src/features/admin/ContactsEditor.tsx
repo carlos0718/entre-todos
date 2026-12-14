@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { unwrap, useAction, useMembers } from '@/features/events/api'
+import { contactMessage } from '@/features/events/contactList'
 import { useEvent } from '@/features/events/EventLayout'
 import { backend } from '@/lib/backend'
 import { formatPhone, parsePhone, phoneExample } from '@/lib/phone'
-import { Button, SelectField, TextField } from '@/ui/controls'
+import { Button, SelectField, TextArea, TextField } from '@/ui/controls'
 import { Avatar, Section } from '@/ui/misc'
 
 type Member = NonNullable<ReturnType<typeof useMembers>['data']>[number]
@@ -43,8 +44,30 @@ export function ContactsEditor({ members }: { members: Member[] }) {
             <Button type="submit" variant="secondary" busy={add.isPending} disabled={!picked}>Agregar a los contactos</Button>
           </form>
         )}
+        <MessageForm />
       </Section>
     </div>
+  )
+}
+
+/** El saludo con el que los invitados escriben por WhatsApp. Se ve cómo llega antes de guardarlo. */
+function MessageForm() {
+  const { event } = useEvent()
+  const saved = event.contact_message ?? ''
+  const [text, setText] = useState(saved)
+  const save = useAction(event.id, async (message: string) => {
+    await unwrap(backend.from('events').update({ contact_message: message || null }).eq('id', event.id).select('id').single())
+    setText(message)
+  }, { done: 'Mensaje guardado' })
+  const changed = text.trim() !== saved
+
+  return (
+    <form className="mt-6 space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(text.trim()) }}>
+      <TextArea label="Mensaje de WhatsApp (opcional)" maxLength={200} placeholder={`Hola, te escribo por ${event.name}.`} value={text} onChange={(e) => setText(e.target.value)}
+        hint="Es el saludo que ya sale escrito cuando alguien toca «WhatsApp». Si lo dejas vacío, se usa el de ejemplo." />
+      <p className="text-sm text-soft wrap-anywhere">Desde un producto llega así: <span className="text-ink">«{contactMessage({ name: event.name, contact_message: text }, 'Cortinas').trim()}…»</span></p>
+      {changed && <Button type="submit" variant="secondary" busy={save.isPending}>Guardar mensaje</Button>}
+    </form>
   )
 }
 
