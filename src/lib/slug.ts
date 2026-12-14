@@ -19,3 +19,7 @@ export const eventPath = (event: { slug: string; family_slug: string }) => `/${e
 
 export const inviteLink = (origin: string, event: { slug: string; family_slug: string }, code: string) =>
   `${origin}${eventPath(event)}?clave=${encodeURIComponent(code)}`
+
+/** Link a un producto. Lleva la clave: quien todavía no entró al evento, entra y llega directo al producto. */
+export const productLink = (origin: string, event: { slug: string; family_slug: string }, itemId: string, code: string) =>
+  `${origin}${eventPath(event)}/lista/${itemId}?clave=${encodeURIComponent(code)}`

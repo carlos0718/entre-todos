@@ -7,7 +7,7 @@ type Starter = [Room, Priority, string[]]
 
 /**
  * Una plantilla cambia la cara y las palabras de todo el evento. Los colores y la tipografía están en index.css
- * ([data-theme='…']) y el dibujo del mosaico en ui/Tile.tsx. La base acepta esta misma lista (events_theme_supported).
+ * ([data-theme='…']) y el dibujo de sus piezas en ui/Tile.tsx. La base acepta esta misma lista (events_theme_supported).
  */
 export interface Theme {
   id: ThemeId
@@ -18,7 +18,7 @@ export interface Theme {
   roomNames?: Partial<Record<Room, string>>
   roomLabel: string
   anyRoom: string
-  /** Qué es cada pieza del mosaico del inicio. */
+  /** Cómo se lee el mosaico de fotos del inicio, con productos y sin ellos. */
   mosaic: string
   emptyMosaic: string
   date: string
@@ -98,28 +98,28 @@ export const THEMES: Record<ThemeId, Theme> = {
     ...home,
     id: 'casa',
     name: 'Casa nueva',
-    summary: 'Un piso de losetas que se va pintando',
-    mosaic: 'Cada loseta es algo para la casa y se pinta a medida que colaboramos.',
-    emptyMosaic: 'Cuando se carguen productos, cada uno va a ser una loseta de este piso.',
+    summary: 'Losetas de piso antiguo',
+    mosaic: 'En gris, lo que todavía falta para la casa. A color y con un check, lo que ya conseguimos.',
+    emptyMosaic: 'Cuando se carguen productos, aquí vas a ver la foto de cada cosa para la casa.',
   },
   navidad: {
     ...home,
     id: 'navidad',
     name: 'Casa para Navidad',
-    summary: 'Una noche que se llena de estrellas',
-    mosaic: 'Cada estrella es algo para la casa y se enciende a medida que colaboramos.',
-    emptyMosaic: 'Cuando se carguen productos, cada uno va a ser una estrella.',
+    summary: 'Una noche de estrellas',
+    mosaic: 'En gris, lo que todavía falta para la casa. A color y con un check, lo que ya conseguimos.',
+    emptyMosaic: 'Cuando se carguen productos, aquí vas a ver la foto de cada cosa para la casa.',
   },
   bebe: {
     id: 'bebe',
     name: 'Bebé en camino',
-    summary: 'Una manta cosida entre todos',
+    summary: 'Retazos suaves con pespunte',
     rooms: ['ropa', 'dormitorio', 'bano', 'comida', 'paseo', 'general'],
     roomNames: { dormitorio: 'Cuarto', comida: 'Para comer', general: 'Otras cosas' },
     roomLabel: 'Categoría',
     anyRoom: 'Todas las categorías',
-    mosaic: 'Cada retazo es algo para el bebé y se cose a medida que colaboramos.',
-    emptyMosaic: 'Cuando se carguen productos, cada uno va a ser un retazo de la manta.',
+    mosaic: 'En gris, lo que todavía falta para el bebé. A color y con un check, lo que ya conseguimos.',
+    emptyMosaic: 'Cuando se carguen productos, aquí vas a ver la foto de cada cosa para el bebé.',
     date: 'Llegada estimada',
     datePending: 'Llegada: fecha a confirmar',
     essential: 'Para cuando llegue',
@@ -156,8 +156,8 @@ export const THEMES: Record<ThemeId, Theme> = {
     summary: 'Banderines de papel de colores',
     rooms: ['comida', 'decoracion', 'musica', 'regalos', 'general'],
     roomNames: { general: 'Otras cosas' },
-    mosaic: 'Cada banderín es algo para la fiesta y se cuelga a medida que colaboramos.',
-    emptyMosaic: 'Cuando se carguen productos, cada uno va a ser un banderín.',
+    mosaic: 'En gris, lo que todavía falta para la fiesta. A color y con un check, lo que ya conseguimos.',
+    emptyMosaic: 'Cuando se carguen productos, aquí vas a ver la foto de cada cosa para la fiesta.',
     date: 'La fiesta',
     datePending: 'La fiesta: fecha a confirmar',
     worksExample: 'Ya está reservado el local',
@@ -182,11 +182,11 @@ export const THEMES: Record<ThemeId, Theme> = {
     ...party,
     id: 'casamiento',
     name: 'Matrimonio',
-    summary: 'Un jardín que florece',
+    summary: 'Flores de jardín',
     rooms: ['comida', 'decoracion', 'musica', 'viaje', 'cocina', 'dormitorio', 'living', 'general'],
     roomNames: { general: 'Otras cosas' },
-    mosaic: 'Cada flor es algo para los novios y se abre a medida que colaboramos.',
-    emptyMosaic: 'Cuando se carguen productos, cada uno va a ser una flor.',
+    mosaic: 'En gris, lo que todavía falta para los novios. A color y con un check, lo que ya conseguimos.',
+    emptyMosaic: 'Cuando se carguen productos, aquí vas a ver la foto de cada cosa para los novios.',
     date: 'El gran día',
     datePending: 'El gran día: fecha a confirmar',
     worksExample: 'Ya elegimos el menú',

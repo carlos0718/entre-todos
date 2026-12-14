@@ -82,8 +82,9 @@ export const useAllContributions = (eventId: string, enabled = true) =>
 export const useAllocations = (eventId: string) =>
   useQuery({ queryKey: key(eventId, 'allocations'), queryFn: () => unwrap(backend.from('pool_allocations').select('*').eq('event_id', eventId).order('created_at')) })
 
+/** La clave del evento, para armar links. La base se la da solo a sus miembros. */
 export const useInviteCode = (eventId: string) =>
-  useQuery({ queryKey: key(eventId, 'invite'), queryFn: async () => (await unwrap(backend.from('event_secrets').select('invite_code').eq('event_id', eventId).single())).invite_code })
+  useQuery({ queryKey: key(eventId, 'invite'), queryFn: () => unwrap(backend.rpc('get_invite_code', { p_event_id: eventId })) })
 
 /** Acción sobre un evento: al terminar refresca sus datos (también si falló, porque quizás otro se adelantó). */
 export function useAction<Input = void, Output = unknown>(

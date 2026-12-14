@@ -1,9 +1,10 @@
-import { ArrowLeft, ExternalLink, Gift, HandCoins } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Gift, HandCoins, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AdminItemTools } from '@/features/admin/AdminItemTools'
 import { GiftSheet } from '@/features/contributions/GiftSheet'
 import { MoneySheet } from '@/features/contributions/MoneySheet'
+import { GiftActions, GiftPeople, LeaveGift } from '@/features/contributions/SharedGift'
 import { useBoard, useItems } from '@/features/events/api'
 import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { roomName } from '@/lib/labels'
@@ -15,6 +16,7 @@ import { Button, ButtonLink } from '@/ui/controls'
 import { Faces, LoadError, Loading } from '@/ui/misc'
 import { catalogPhoto } from './catalogPhoto'
 import { collaborateText, CoveredTag, statusText } from './ItemRow'
+import { ShareProduct } from './ShareProduct'
 
 export function ItemPage() {
   const money = useMoney()
@@ -23,7 +25,7 @@ export function ItemPage() {
   const { itemId } = useParams()
   const items = useItems(event.id)
   const boards = useBoard(event.id)
-  const [open, setOpen] = useState<'gift' | 'money' | null>(null)
+  const [open, setOpen] = useState<'gift' | 'shared' | 'money' | null>(null)
   const item = items.data?.find((i) => i.id === itemId)
   const own = useItemPhoto(item)
   const photo = own ?? (item && !hasPhoto(item) ? catalogPhoto(item) : undefined)
@@ -39,6 +41,10 @@ export function ItemPage() {
   const published = item.approval === 'published'
   const missing = published && state === 'open'
   const people = itemPeople(board)
+  const gift = published ? board.gift : null
+  const shared = gift?.shared ?? false
+  // Mientras no se compró, alguien se puede sumar o salir
+  const pending = item.purchase === 'pending'
 
   return (
     <>
@@ -56,8 +62,8 @@ export function ItemPage() {
       ) : (
         <div className="mt-6 rounded-lg border-2 border-line bg-white p-4">
           {isCovered(state) && <CoveredTag className="mb-2" />}
-          <p className="font-display text-2xl font-bold">{statusText({ item, board, state }, money, theme)}</p>
-          {people.length > 0 && (
+          <p className="font-display text-2xl font-bold">{shared && state === 'gifted' ? 'Regalo entre varios' : statusText({ item, board, state }, money, theme)}</p>
+          {gift && shared ? <GiftPeople gift={gift} /> : people.length > 0 && (
             <div className="mt-4 flex items-center gap-3">
               <Faces people={people} max={5} size="size-14" />
               <span>{board.gift ? (board.gift.mine ? 'Gracias por el regalo' : `Gracias a ${board.gift.name}`) : collaborateText(people)}</span>
@@ -66,18 +72,29 @@ export function ItemPage() {
         </div>
       )}
 
+      {gift && pending && <GiftActions item={item} gift={gift} />}
+
       {missing && (
         <>
-          <div className={`mt-5 grid gap-3 ${event.has_pool ? 'sm:grid-cols-2' : ''}`}>
-            <Button onClick={() => setOpen('gift')}><Gift size={20} />Lo regalo yo</Button>
-            {event.has_pool && <Button variant="secondary" onClick={() => setOpen('money')}><HandCoins size={20} />Aportar al pozo</Button>}
+          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+            <Button onClick={() => setOpen('gift')}><Gift size={20} aria-hidden="true" />Lo regalo yo</Button>
+            <Button variant="secondary" onClick={() => setOpen('shared')}><Users size={20} aria-hidden="true" />Regalar entre varios</Button>
           </div>
-          {event.has_pool && <p className="mt-3 text-soft">¿Es mucho para una sola persona? Pon lo que puedas en el pozo común y cuenta que te gustaría que sea para esto.</p>}
+          <p className="mt-3 text-soft"><b>Entre varios:</b> lo reservas, compartes el link y quien quiera toca «Me sumo». La plata la arreglan entre ustedes, fuera de la app.</p>
+          {event.has_pool && (
+            <div className="mt-5 border-t-2 border-line pt-4">
+              <p className="mb-3 text-soft">¿Prefieres poner plata sin reservar nada? Aporta al pozo común y cuenta que te gustaría que sea para esto.</p>
+              <Button variant="secondary" className="w-full" onClick={() => setOpen('money')}><HandCoins size={20} aria-hidden="true" />Aportar al pozo</Button>
+            </div>
+          )}
         </>
       )}
 
+      {published && <ShareProduct item={item} join={shared && pending} primary={shared && pending && gift?.mine} />}
+      {gift?.shared && gift.mine && pending && <LeaveGift item={item} />}
+
       {isAdmin && <AdminItemTools item={item} state={state} poolBalance={boards.data.pool.balance} />}
-      {open === 'gift' && <GiftSheet item={item} onClose={() => setOpen(null)} />}
+      {(open === 'gift' || open === 'shared') && <GiftSheet item={item} shared={open === 'shared'} onClose={() => setOpen(null)} />}
       {open === 'money' && <MoneySheet wish={item.name} onClose={() => setOpen(null)} />}
     </>
   )

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { inviteLink, isReservedSlug, slugify } from './slug'
+import { inviteLink, isReservedSlug, productLink, slugify } from './slug'
 
 test.each([
   ['Casa abuela', 'casa-abuela'],
@@ -22,5 +22,11 @@ test('reconoce las palabras reservadas', () => {
 test('arma el link evento / familia / clave', () => {
   expect(inviteLink('https://app.test', { slug: 'casa-abuela', family_slug: 'perez-gil' }, 'abc')).toBe(
     'https://app.test/casa-abuela/perez-gil?clave=abc',
+  )
+})
+
+test('el link de un producto va al producto y lleva la clave', () => {
+  expect(productLink('https://app.test', { slug: 'casa-abuela', family_slug: 'perez-gil' }, 'p1', 'a b')).toBe(
+    'https://app.test/casa-abuela/perez-gil/lista/p1?clave=a%20b',
   )
 })

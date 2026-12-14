@@ -23,7 +23,7 @@ export function InvitePanel({ canRotate = false }: { canRotate?: boolean }) {
         <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-brand px-5 font-semibold text-white hover:bg-brand-dark"><MessageCircle size={20} aria-hidden="true" />Enviar por WhatsApp</a>
         <CopyButton text={link} label="Copiar link" />
         <ButtonLink to={`${base}/organizar/evento#link`} variant="secondary">Personalizar link</ButtonLink>
-        {canRotate && <ConfirmButton busy={rotate.isPending} onConfirm={() => rotate.mutate()} question="El link que ya enviaste deja de servir para gente nueva. Quienes ya entraron siguen adentro.">Renovar link</ConfirmButton>}
+        {canRotate && <ConfirmButton busy={rotate.isPending} onConfirm={() => rotate.mutate()} question="El link que ya enviaste, y los links de productos que se compartieron, dejan de servir para gente nueva. Quienes ya entraron siguen adentro.">Renovar link</ConfirmButton>}
       </div>
     </div>
   )

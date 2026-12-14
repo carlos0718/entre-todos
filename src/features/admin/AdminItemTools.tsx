@@ -32,6 +32,7 @@ export function AdminItemTools({ item, state, poolBalance }: { item: Item; state
     await unwrap(backend.rpc('delete_item', { p_item_id: item.id }))
     navigate(`${base}/lista`, { replace: true })
   }, { done: 'Producto borrado' })
+  const release = useAction(item.event_id, () => unwrap(backend.rpc('release_gift', { p_item_id: item.id })), { done: 'Producto liberado' })
   const giveBack = useAction(item.event_id, (id: string) => unwrap(backend.rpc('remove_allocation', { p_id: id })), { done: 'La plata volvió al pozo' })
 
   return (
@@ -45,6 +46,9 @@ export function AdminItemTools({ item, state, poolBalance }: { item: Item; state
           <ul className="divide-y-2 divide-line border-y-2 border-line">
             {mine.map((c) => <ContributionCard key={c.id} contribution={c} itemName={item.name} person={c.person.full_name} admin />)}
           </ul>
+        )}
+        {mine.filter((c) => c.shared).length > 1 && (
+          <ConfirmButton busy={release.isPending} onConfirm={() => release.mutate()} question="Se quita a todas las personas del regalo y el producto vuelve a quedar disponible.">Liberar el producto</ConfirmButton>
         )}
         {fromPool.map((a) => (
           <div key={a.id} className="flex flex-wrap items-center justify-between gap-2">

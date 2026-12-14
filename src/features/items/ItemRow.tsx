@@ -4,7 +4,7 @@ import { joinNames } from '@/lib/format'
 import { useMoney } from '@/features/events/EventLayout'
 import type { Money } from '@/lib/currency'
 import { roomName } from '@/lib/labels'
-import { EMPTY_BOARD, isCovered, itemPeople, type ItemBoard, type ItemState } from '@/lib/progress'
+import { EMPTY_BOARD, giftPeople, isCovered, itemPeople, type Gift, type ItemBoard, type ItemState } from '@/lib/progress'
 import type { Item } from '@/lib/backend'
 import { useTheme, type Theme } from '@/lib/themes'
 import { Faces } from '@/ui/misc'
@@ -16,7 +16,7 @@ export function statusText({ item, board = EMPTY_BOARD, state }: ItemRowData, mo
   switch (state) {
     case 'delivered': return theme.delivered
     case 'bought': return 'Comprado'
-    case 'gifted': return board.gift!.mine ? 'Lo regalas tú' : `Lo regala ${board.gift!.name}`
+    case 'gifted': return giftText(board.gift!)
     case 'pool': return 'Se compra con el pozo común'
     case 'open': return item.price_estimate ? `Cuesta ${money.format(item.price_estimate)}` : 'Precio a confirmar'
   }
@@ -25,6 +25,16 @@ export function statusText({ item, board = EMPTY_BOARD, state }: ItemRowData, mo
 /** "Ana, Beto y tú": la propia persona va al final y sin su nombre. */
 export const peopleText = (people: { name: string; mine: boolean }[], me = 'tú') =>
   joinNames([...people.filter((p) => !p.mine).map((p) => p.name), ...(people.some((p) => p.mine) ? [me] : [])])
+
+/** Quién regala, en una línea. Entre varios nombra hasta tres; si son más, resume. */
+export function giftText(gift: Gift): string {
+  if (!gift.shared) return gift.mine ? 'Lo regalas tú' : `Lo regala ${gift.name}`
+  const people = giftPeople(gift)
+  if (people.length === 1) return `Entre varios: por ahora ${people[0].mine ? 'tú' : people[0].name}`
+  if (people.length <= 3) return `Lo regalan ${peopleText(people)}`
+  if (people.some((p) => p.mine)) return `Lo regalan tú y ${people.length - 1} más`
+  return `Lo regalan ${people[0].name}, ${people[1].name} y ${people.length - 2} más`
+}
 
 export function collaborateText(people: { name: string; mine: boolean }[]): string {
   if (people.length === 1) return people[0].mine ? 'Colaboras tú' : `Colabora ${people[0].name}`

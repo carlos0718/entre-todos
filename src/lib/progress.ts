@@ -2,8 +2,11 @@ import type { Item } from './backend'
 
 export interface Person { name: string; avatar: string | null; mine: boolean }
 
+/** `shared`: es entre varios, y `people` son todos los que participan. Los demás campos son de uno de ellos. */
+export type Gift = Person & { status: 'reserved' | 'confirmed'; shared?: boolean; people?: Person[] }
+
 export interface ItemBoard {
-  gift: (Person & { status: 'reserved' | 'confirmed' }) | null
+  gift: Gift | null
   /** Quienes pusieron una parte cuando se podía. Solo queda en productos que ya estaban comprados. */
   contributors: Person[]
   fromPool: number
@@ -21,12 +24,14 @@ export const showsPool = (event: { has_pool: boolean }, board?: Pick<Board, 'poo
 
 export const EMPTY_BOARD: ItemBoard = { gift: null, contributors: [], fromPool: 0 }
 
-/** Quién hizo posible un producto: quien lo regala o, en los viejos, quienes pusieron una parte. */
-export const itemPeople = (board: ItemBoard = EMPTY_BOARD): Person[] => (board.gift ? [board.gift] : board.contributors)
+export const giftPeople = (gift: Gift): Person[] => gift.people ?? [gift]
+
+/** Quién hizo posible un producto: quienes lo regalan o, en los viejos, quienes pusieron una parte. */
+export const itemPeople = (board: ItemBoard = EMPTY_BOARD): Person[] => (board.gift ? giftPeople(board.gift) : board.contributors)
 
 export type ItemState = 'open' | 'pool' | 'gifted' | 'bought' | 'delivered'
 
-/** Un producto falta o está conseguido: alguien lo regala entero, se compra con el pozo o ya está. */
+/** Un producto falta o está conseguido: alguien lo regala (solo o entre varios), se compra con el pozo o ya está. */
 export function itemState(item: Pick<Item, 'purchase'>, board: ItemBoard = EMPTY_BOARD): ItemState {
   if (item.purchase !== 'pending') return item.purchase
   if (board.gift) return 'gifted'

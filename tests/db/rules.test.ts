@@ -533,3 +533,165 @@ describe('fotos y videos', () => {
     expect((await files.call(admin, { action: 'delete', path: other })).status).toBe(200)
   })
 })
+
+describe('regalo entre varios', () => {
+  let owner: TestUser, e: Awaited<ReturnType<typeof newEvent>>
+  const item = () => newItem(owner, e.id)
+  const start = (user: TestUser, p_item_id: string) => user.db.rpc('start_shared_gift', { p_item_id })
+  const joinGift = (user: TestUser, p_item_id: string) => user.db.rpc('join_gift', { p_item_id })
+  const open = (user: TestUser, p_item_id: string) => user.db.rpc('open_gift', { p_item_id })
+  const release = (user: TestUser, p_item_id: string) => user.db.rpc('release_gift', { p_item_id })
+  const leave = (user: TestUser, p_id: string) => user.db.rpc('cancel_contribution', { p_id })
+  const giftOf = async (user: TestUser, id: string) => (await board(user, e.id)).items[id].gift
+  const names = async (user: TestUser, id: string) => (await giftOf(user, id))?.people?.map((p) => p.name)
+  const results = async (queries: PromiseLike<{ error: { message: string } | null }>[]) => (await Promise.all(queries)).map((r) => r.error?.message ?? 'ok').sort()
+
+  beforeAll(async () => {
+    owner = await newUser('Olga')
+    e = await newEvent(owner)
+    await ok(join(ana, e))
+    await ok(join(beto, e))
+  })
+
+  test('otros se suman, todos ven quiénes participan y el tablero sigue sirviendo a la versión anterior', async () => {
+    const id = await item()
+    await ok(start(ana, id))
+    // La foto de cada quien viaja igual que el nombre; la de Ana la cargó una prueba anterior
+    expect(await giftOf(beto, id)).toMatchObject({ name: 'Ana', mine: false, status: 'reserved', shared: true, people: [{ name: 'Ana', mine: false }] })
+    await ok(joinGift(beto, id))
+    // Los campos de siempre son los de quien mira, si participa
+    expect(await giftOf(beto, id)).toMatchObject({ name: 'Beto', mine: true, people: [{ name: 'Ana', mine: false }, { name: 'Beto', mine: true }] })
+    expect(await giftOf(owner, id)).toMatchObject({ name: 'Ana', mine: false })
+    expect(await ok(beto.db.from('contributions').select('user_id, shared, amount').eq('item_id', id))).toEqual([{ user_id: beto.id, shared: true, amount: null }])
+  })
+
+  test('no se entra dos veces, ni a un regalo que no es entre varios', async () => {
+    const [shared, solo, free] = [await item(), await item(), await item()]
+    await ok(start(ana, shared))
+    expect(await fails(joinGift(ana, shared))).toBe('ALREADY_IN_GIFT')
+    await ok(joinGift(beto, shared))
+    expect(await fails(joinGift(beto, shared))).toBe('ALREADY_IN_GIFT')
+    await ok(ana.db.rpc('claim_gift', { p_item_id: solo }))
+    expect(await fails(joinGift(beto, solo))).toBe('GIFT_NOT_SHARED')
+    expect(await fails(joinGift(beto, free))).toBe('GIFT_NOT_SHARED')
+    expect(await fails(beto.db.rpc('claim_gift', { p_item_id: shared }))).toBe('ITEM_ALREADY_CLAIMED')
+    expect(await fails(start(owner, shared))).toBe('ITEM_ALREADY_CLAIMED')
+    expect(await fails(start(owner, solo))).toBe('ITEM_ALREADY_CLAIMED')
+  })
+
+  test('quien regala solo lo puede abrir, y nadie más', async () => {
+    const id = await item()
+    expect(await fails(open(ana, id))).toBe('GIFT_NOT_YOURS')
+    await ok(ana.db.rpc('claim_gift', { p_item_id: id }))
+    expect((await giftOf(beto, id))?.shared).toBe(false)
+    expect(await fails(open(beto, id))).toBe('GIFT_NOT_YOURS')
+    expect(await fails(open(owner, id))).toBe('GIFT_NOT_YOURS')
+    expect((await open(ana, id)).error).toBeNull()
+    await ok(joinGift(beto, id))
+    expect(await names(owner, id)).toEqual(['Ana', 'Beto'])
+  })
+
+  test('cada uno se sale por su cuenta; si queda alguien sigue, y si no, el producto vuelve a faltar', async () => {
+    const id = await item()
+    const first = await ok<string>(start(ana, id))
+    const second = await ok<string>(joinGift(beto, id))
+    expect(await fails(leave(beto, first))).toBe('NOT_ALLOWED')
+    await ok(leave(ana, first))
+    expect(await giftOf(ana, id)).toMatchObject({ name: 'Beto', mine: false, shared: true, people: [{ name: 'Beto' }] })
+    await ok(joinGift(ana, id))
+    expect(await names(ana, id)).toEqual(['Beto', 'Ana'])
+    await ok(leave(owner, second))
+    expect(await names(ana, id)).toEqual(['Ana'])
+    const [again] = await ok<{ id: string }[]>(ana.db.from('contributions').select('id').eq('item_id', id).eq('status', 'reserved'))
+    await ok(leave(ana, again.id))
+    expect(await giftOf(ana, id)).toBeNull()
+    await ok(beto.db.rpc('claim_gift', { p_item_id: id }))
+    expect((await giftOf(ana, id))?.shared).toBe(false)
+  })
+
+  test('solo quien organiza lo libera de una vez', async () => {
+    const id = await item()
+    await ok(start(ana, id))
+    await ok(joinGift(beto, id))
+    for (const user of [ana, outsider, otherAdmin]) expect(await fails(release(user, id))).toBe('NOT_ALLOWED')
+    expect((await release(owner, id)).error).toBeNull()
+    expect(await giftOf(ana, id)).toBeNull()
+  })
+
+  test('solo miembros, en productos publicados y sin comprar', async () => {
+    const id = await item()
+    await ok(start(ana, id))
+    for (const user of [outsider, otherAdmin]) {
+      expect(await fails(start(user, id))).toBe('ITEM_NOT_FOUND')
+      expect(await fails(joinGift(user, id))).toBe('ITEM_NOT_FOUND')
+      expect(await fails(open(user, id))).toBe('ITEM_NOT_FOUND')
+    }
+    for (const rpc of ['start_shared_gift', 'join_gift', 'open_gift', 'release_gift']) {
+      expect(await fails(anonymous().rpc(rpc, { p_item_id: id }))).toMatch(/permission denied/)
+    }
+    const { id: suggested } = await ok<{ id: string }>(ana.db.from('items').insert({ event_id: e.id, name: 'Cortinas' }).select('id').single())
+    expect(await fails(start(ana, suggested))).toBe('ITEM_NOT_FOUND')
+
+    const second = await ok<string>(joinGift(beto, id))
+    await ok(owner.db.from('items').update({ purchase: 'bought' }).eq('id', id).select())
+    // La compra confirma a todos, y ya no se entra ni se sale
+    expect(await ok(owner.db.from('contributions').select('status').eq('item_id', id))).toEqual([{ status: 'confirmed' }, { status: 'confirmed' }])
+    expect(await fails(joinGift(owner, id))).toBe('ITEM_ALREADY_SOLVED')
+    expect(await fails(open(ana, id))).toBe('ITEM_ALREADY_SOLVED')
+    expect(await fails(leave(beto, second))).toBe('ALREADY_CONFIRMED')
+    expect(await names(owner, id)).toEqual(['Ana', 'Beto'])
+  })
+
+  test('el pozo no compra lo que se regala entre varios, ni al revés', async () => {
+    const [gifted, bought] = [await item(), await item()]
+    await poolMoney(owner, ana, e.id, 500)
+    await ok(start(ana, gifted))
+    expect(await fails(owner.db.rpc('allocate_pool', { p_item_id: gifted, p_amount: 100 }))).toBe('ITEM_ALREADY_CLAIMED')
+    await ok(owner.db.rpc('allocate_pool', { p_item_id: bought, p_amount: 100 }))
+    expect(await fails(start(ana, bought))).toBe('ITEM_HAS_MONEY')
+    expect(await fails(joinGift(ana, bought))).toBe('GIFT_NOT_SHARED')
+  })
+
+  test('al sacar a alguien o borrar el producto, no queda colgado', async () => {
+    const guest = await newUser('Invitado')
+    await ok(join(guest, e))
+    const id = await item()
+    await ok(start(guest, id))
+    await ok(joinGift(ana, id))
+    await ok(owner.db.rpc('remove_member', { p_event_id: e.id, p_user_id: guest.id }))
+    expect(await names(ana, id)).toEqual(['Ana'])
+    expect(await fails(joinGift(guest, id))).toBe('ITEM_NOT_FOUND')
+    await ok(joinGift(beto, id))
+    await ok(owner.db.rpc('delete_item', { p_item_id: id }))
+    expect(await ok(owner.db.from('contributions').select('id').eq('event_id', e.id).eq('user_id', beto.id).eq('item_id', id))).toEqual([])
+  })
+
+  test('dos toques a la vez no duplican ni mezclan', async () => {
+    const [raced, mixed, twice] = [await item(), await item(), await item()]
+    expect(await results([start(ana, raced), start(beto, raced)])).toEqual(['ITEM_ALREADY_CLAIMED', 'ok'])
+    expect(await results([start(ana, mixed), beto.db.rpc('claim_gift', { p_item_id: mixed })])).toEqual(['ITEM_ALREADY_CLAIMED', 'ok'])
+    await ok(start(ana, twice))
+    expect(await results([joinGift(beto, twice), joinGift(beto, twice)])).toEqual(['ALREADY_IN_GIFT', 'ok'])
+    expect(await names(owner, twice)).toEqual(['Ana', 'Beto'])
+  })
+})
+
+describe('clave para compartir un producto', () => {
+  test('la obtienen solo los miembros, y al renovarla el link viejo deja de sumar gente', async () => {
+    const owner = await newUser('Olga')
+    const e = await newEvent(owner)
+    await ok(join(ana, e))
+    const code = (user: TestUser) => user.db.rpc('get_invite_code', { p_event_id: e.id })
+    expect(await ok(code(ana))).toBe(e.code)
+    for (const user of [outsider, otherAdmin]) expect(await fails(code(user))).toBe('NOT_ALLOWED')
+    expect(await fails(anonymous().rpc('get_invite_code', { p_event_id: e.id }))).toMatch(/permission denied/)
+    // La tabla sigue siendo solo de admins
+    expect(await ok(ana.db.from('event_secrets').select('*').eq('event_id', e.id))).toEqual([])
+
+    const fresh = await ok<string>(owner.db.rpc('rotate_invite', { p_event_id: e.id }))
+    expect(await ok(code(ana))).toBe(fresh)
+    expect(await fails(join(await newUser('Tarde'), e))).toBe('INVALID_INVITE')
+    await ok(owner.db.rpc('remove_member', { p_event_id: e.id, p_user_id: ana.id }))
+    expect(await fails(code(ana))).toBe('NOT_ALLOWED')
+  })
+})

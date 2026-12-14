@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { THEMES, THEME_IDS, starterItems } from '@/lib/themes'
-import { coveredText, mosaicColumns, moveSection, varied, visibleSections } from './sections'
+import { coveredText, mosaicColumns, moveSection, phoneMosaicColumns, varied, visibleSections } from './sections'
 
 test('ignora secciones desconocidas o repetidas', () => expect(visibleSections(['works', 'otra', 'items', 'works'])).toEqual(['works', 'items']))
 
@@ -19,6 +19,10 @@ test('el mosaico elige las columnas con menos huecos', () => {
   expect(mosaicColumns(24)).toBe(8)
   expect(mosaicColumns(21)).toBe(7)
   expect(mosaicColumns(18)).toBe(6)
+})
+
+test('en el celular el mosaico usa menos columnas', () => {
+  expect([8, 9, 12, 20, 25, 27].map(phoneMosaicColumns)).toEqual([4, 3, 4, 4, 5, 4])
 })
 
 test.each(THEME_IDS)('%s: la lista inicial usa solo categorías de su plantilla', (id) => {

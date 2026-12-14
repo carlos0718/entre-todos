@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { EMPTY_BOARD, isCovered, itemState, poolReach, showsPool } from './progress'
+import { EMPTY_BOARD, isCovered, itemPeople, itemState, poolReach, showsPool } from './progress'
 
 const item = { purchase: 'pending' } as const
 const gift = { name: 'Ana', avatar: null, mine: false, status: 'reserved' } as const
@@ -9,6 +9,14 @@ test('falta hasta que alguien lo regala o se usa el pozo', () => {
   expect(isCovered('open')).toBe(false)
   expect(itemState(item, { ...EMPTY_BOARD, gift })).toBe('gifted')
   expect(itemState(item, { ...EMPTY_BOARD, fromPool: 50 })).toBe('pool')
+})
+
+test('un regalo entre varios cuenta como regalo y muestra a todos', () => {
+  const beto = { name: 'Beto', avatar: null, mine: true }
+  const board = { ...EMPTY_BOARD, gift: { ...gift, shared: true, people: [gift, beto] } }
+  expect(itemState(item, board)).toBe('gifted')
+  expect(itemPeople(board).map((p) => p.name)).toEqual(['Ana', 'Beto'])
+  expect(itemPeople({ ...EMPTY_BOARD, gift }).map((p) => p.name)).toEqual(['Ana'])
 })
 
 test('comprado y entregado mandan sobre lo demás', () => {

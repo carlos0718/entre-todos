@@ -34,8 +34,11 @@ export function coveredText(covered: number, total: number): { big: string; text
   return { big: `${covered} de ${total}`, text: covered === 1 ? 'cosa ya conseguida' : 'cosas ya conseguidas' }
 }
 
-/** Columnas del mosaico, de 6 a 8: las que dejen menos huecos en la última fila. */
-export function mosaicColumns(count: number): number {
+/** Columnas del mosaico: las que dejen menos huecos en la última fila; si empatan, la que va antes. De 6 a 8 en pantallas anchas. */
+export function mosaicColumns(count: number, options = [8, 7, 6]): number {
   const gaps = (columns: number) => (columns - (count % columns)) % columns
-  return [8, 7, 6].reduce((best, columns) => (gaps(columns) < gaps(best) ? columns : best))
+  return options.reduce((best, columns) => (gaps(columns) < gaps(best) ? columns : best))
 }
+
+/** En el celular van menos columnas para que se reconozca cada foto; de a 3 solo si la lista es corta, para no estirar la página. */
+export const phoneMosaicColumns = (count: number) => mosaicColumns(count, count > 15 ? [4, 5] : [4, 3])

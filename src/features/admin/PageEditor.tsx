@@ -60,7 +60,7 @@ function useUpload(asCover = false) {
         if (needsCover) await unwrap(backend.from('events').update({ cover_id: id }).eq('id', event.id).select('id').single())
         needsCover = false
       }
-      say(asCover ? 'Listo, ya está en el inicio' : choices.length > 1 ? 'Fotos agregadas' : 'Agregado a la galería')
+      say(asCover ? 'Listo, sale primero en el inicio' : choices.length > 1 ? 'Fotos agregadas' : 'Agregado a la galería')
     } finally {
       setStatus(null)
     }
@@ -74,7 +74,7 @@ const UploadStatus = ({ status, idle }: { status: string | null; idle: string })
 
 const mediaName = (media: EventMedia) => media.caption || (media.video_path || media.youtube_id ? 'video' : 'foto')
 
-/** La tarjeta grande del inicio: prenderla o apagarla, y elegir qué foto o video lleva. */
+/** Las fotos y videos arriba del inicio: prenderlos o apagarlos, y elegir cuál sale primero. */
 function CoverEditor() {
   const { event } = useEvent()
   const gallery = useGallery(event.id)
@@ -87,18 +87,18 @@ function CoverEditor() {
   return (
     <div id="portada">
       <Section title="La persona en el inicio">
-        <Checkbox label="Mostrar una foto o un video de la persona" hint="Es la primera tarjeta, la más grande." checked={event.show_cover} disabled={busy} onChange={(e) => save.mutate({ show_cover: e.target.checked })} />
+        <Checkbox label="Mostrar fotos y videos arriba del inicio" hint="Si hay más de uno, se pasan deslizando. Si lo apagas, se ven en «Para quién es»." checked={event.show_cover} disabled={busy} onChange={(e) => save.mutate({ show_cover: e.target.checked })} />
         {event.show_cover && gallery.data && (
           <div className="mt-4">
             {gallery.data.length > 0 && (
               <>
-                <p className="mb-2">{event.cover_id ? 'Toca otra para cambiarla, o sube una nueva:' : 'Elige una, o sube una nueva:'}</p>
+                <p className="mb-2">Toca la que quieres que salga primero, o sube una nueva:</p>
                 <ul className="-mx-4 mb-2 flex gap-3 overflow-x-auto px-4 py-1.5 [scrollbar-width:thin]">
                   {gallery.data.map((media) => {
                     const chosen = media.id === event.cover_id
                     return (
                       <li key={media.id} className="shrink-0">
-                        <button type="button" aria-pressed={chosen} aria-label={`Mostrar ${mediaName(media)}`} disabled={busy} onClick={() => { if (!chosen) save.mutate({ cover_id: media.id }) }}
+                        <button type="button" aria-pressed={chosen} aria-label={`Poner primero: ${mediaName(media)}`} disabled={busy} onClick={() => { if (!chosen) save.mutate({ cover_id: media.id }) }}
                           className="relative block rounded-xl outline-3 outline-offset-2 outline-transparent aria-pressed:outline-brand focus-visible:outline-accent">
                           <MediaPoster media={media} alt="" className="size-28 rounded-xl" />
                           {chosen && <span aria-hidden="true" className="absolute top-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-brand text-white"><Check size={18} /></span>}
@@ -135,7 +135,7 @@ function Gallery() {
             <li key={media.id}>
               <button type="button" onClick={() => setEditing(media)} aria-label={`Editar ${mediaName(media)}`} className="relative block w-full">
                 <MediaPoster media={media} alt="" className="aspect-square w-full rounded-lg" />
-                {event.show_cover && media.id === event.cover_id && <span className="absolute inset-x-1 bottom-1 rounded bg-accent px-1 text-center text-sm font-semibold text-ink">En el inicio</span>}
+                {event.show_cover && media.id === event.cover_id && <span className="absolute inset-x-1 bottom-1 rounded bg-accent px-1 text-center text-sm font-semibold text-ink">Va primero</span>}
               </button>
             </li>
           ))}

@@ -8,6 +8,7 @@ import { isCovered, itemState, poolReach } from '@/lib/progress'
 import { useTheme } from '@/lib/themes'
 import { InlineMedia } from '@/ui/MediaView'
 import { Rain } from '@/ui/Decor'
+import { coverFirst } from '@/ui/slides'
 import { Meter, Notice } from '@/ui/Tile'
 import { ButtonLink } from '@/ui/controls'
 import { LoadError, Loading, Section } from '@/ui/misc'
@@ -34,11 +35,12 @@ export function EventHome() {
   const missing = rows.filter((row) => !isCovered(row.state))
   const urgent = missing.filter((row) => row.item.priority === 'essential')
   const featured = varied(urgent.length ? urgent : missing).slice(0, 4)
-  // Con la tarjeta apagada, la foto elegida se ve en la galería como las demás
-  const cover = event.show_cover ? gallery.data?.find((media) => media.id === event.cover_id) : undefined
+  // La galería va entera arriba o, con esa tarjeta apagada, en «Para quién es»: nunca repetida
+  const photos = gallery.data ?? []
+  const hero = event.show_cover ? coverFirst(photos, event.cover_id) : []
 
   const sections: Record<SectionId, ReactNode> = {
-    story: <StorySection gallery={(gallery.data ?? []).filter((media) => media !== cover)} />,
+    story: <StorySection gallery={event.show_cover ? [] : photos} />,
     items: featured.length > 0 && (
       <Section title={urgent.length ? theme.essentialFirst : 'Lo que falta'} action={<ButtonLink to={`${base}/lista`} variant="quiet" className="-mr-3 shrink-0 px-3">Ver todo</ButtonLink>}>
         <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4">{featured.map((row, i) => <ItemCard key={row.item.id} index={i} {...row} base={base} />)}</ul>
@@ -57,7 +59,7 @@ export function EventHome() {
     <>
       {event.show_decor && <Rain id={`${event.id} ${theme.id} ${isAdmin}`} />}
       {event.is_surprise && <div className="mb-5"><Notice tone="warm"><b>¡Es sorpresa!</b> No lo cuentes ni reenvíes el link.</Notice></div>}
-      <HomeCards rows={rows} cover={cover} />
+      <HomeCards rows={rows} media={hero} />
       {visibleSections(event.sections).map((id) => <div key={id}>{sections[id]}</div>)}
       <ContactsSection />
     </>

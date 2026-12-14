@@ -22,6 +22,7 @@ export type Database = {
           note: string | null
           resolved_at: string | null
           resolved_by: string | null
+          shared: boolean
           status: Database["public"]["Enums"]["contribution_status"]
           user_id: string
           wish: string | null
@@ -36,6 +37,7 @@ export type Database = {
           note?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
+          shared?: boolean
           status: Database["public"]["Enums"]["contribution_status"]
           user_id: string
           wish?: string | null
@@ -50,6 +52,7 @@ export type Database = {
           note?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
+          shared?: boolean
           status?: Database["public"]["Enums"]["contribution_status"]
           user_id?: string
           wish?: string | null
@@ -598,10 +601,14 @@ export type Database = {
       }
       delete_item: { Args: { p_item_id: string }; Returns: undefined }
       get_event_board: { Args: { p_event_id: string }; Returns: Json }
+      get_invite_code: { Args: { p_event_id: string }; Returns: string }
       join_event: {
         Args: { p_code: string; p_family_slug: string; p_slug: string }
         Returns: string
       }
+      join_gift: { Args: { p_item_id: string }; Returns: string }
+      open_gift: { Args: { p_item_id: string }; Returns: undefined }
+      release_gift: { Args: { p_item_id: string }; Returns: undefined }
       remove_allocation: { Args: { p_id: string }; Returns: undefined }
       remove_contact: {
         Args: { p_event_id: string; p_user_id: string }
@@ -624,6 +631,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: undefined
+      }
+      start_shared_gift: {
+        Args: { p_item_id: string; p_note?: string }
+        Returns: string
       }
     }
     Enums: {
