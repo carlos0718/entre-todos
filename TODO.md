@@ -6,7 +6,7 @@ Guía: [docs/publicar-en-aws.md](docs/publicar-en-aws.md)
 - [x] Cuenta de AWS con verificación en dos pasos
 - [ ] Alerta de gastos en AWS (Zero spend budget)
 - [x] App creada en Amplify y publicada: https://entre-todos.amplify.app
-- [x] App conectada a GitHub: cada push a `amplify-db` se publica solo
+- [x] App conectada a GitHub: lo que llega a `main` se publica solo
 - [x] Ingreso con Google funcionando
 - [x] Función de fotos y videos publicada (`scripts/deploy-files.sh`)
 - [ ] Probar el link desde WhatsApp en Android y iPhone
