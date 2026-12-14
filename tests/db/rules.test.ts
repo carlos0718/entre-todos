@@ -96,33 +96,38 @@ describe('roles', () => {
     expect(await fails(outsider.db.from('event_members').insert({ event_id: event.id, user_id: outsider.id, role: 'admin' }))).toMatch(/permission denied/)
   })
 
-  test('el contacto lo carga cada admin para sí, lo ven solo los miembros y se borra al dejar de organizar', async () => {
+  test('los contactos los elige un admin entre quienes entraron, y los ven solo los miembros', async () => {
     const [owner, guest] = await Promise.all(['Olga', 'Invitado'].map(newUser))
     const e = await newEvent(owner)
     const other = await newEvent(owner)
     await ok(join(guest, e))
-    const set = (user: TestUser, p_name: string | null, p_phone?: string, p_event_id = e.id) => user.db.rpc('set_contact', { p_event_id, p_name, p_phone })
+    const set = (user: TestUser, person: TestUser, p_phone?: string, p_event_id = e.id) => user.db.rpc('set_contact', { p_event_id, p_user_id: person.id, p_phone })
+    const remove = (user: TestUser, person: TestUser) => user.db.rpc('remove_contact', { p_event_id: e.id, p_user_id: person.id })
     const seen = async (user: TestUser) =>
-      (await ok<{ contact_name: string; contact_phone: string | null }[]>(user.db.from('event_members').select('contact_name, contact_phone').not('contact_name', 'is', null))).map((m) => [m.contact_name, m.contact_phone])
+      (await ok<{ user_id: string; contact_phone: string | null }[]>(user.db.from('event_members').select('user_id, contact_phone').eq('is_contact', true))).map((m) => [m.user_id, m.contact_phone])
 
-    for (const user of [guest, outsider]) expect(await fails(set(user, 'Otra', '51987654321'))).toBe('NOT_ALLOWED')
-    expect(await fails(guest.db.from('event_members').update({ contact_phone: '51987654321' }).eq('user_id', owner.id))).toMatch(/permission denied/)
-    for (const missing of ['', '   ', null]) expect(await fails(set(owner, missing, '51987654321'))).toBe('CONTACT_NAME_MISSING')
-    for (const wrong of ['+51987654321', '987', 'hola']) expect(await fails(set(owner, 'Olga', wrong))).toMatch(/event_members_phone_format/)
+    for (const user of [guest, outsider]) {
+      expect(await fails(set(user, guest, '51987654321'))).toBe('NOT_ALLOWED')
+      expect(await fails(remove(user, guest))).toBe('NOT_ALLOWED')
+    }
+    expect(await fails(guest.db.from('event_members').update({ is_contact: true }).eq('user_id', guest.id))).toMatch(/permission denied/)
+    expect(await fails(set(owner, outsider))).toBe('MEMBER_NOT_FOUND')
+    for (const wrong of ['+51987654321', '987', 'hola']) expect(await fails(set(owner, guest, wrong))).toMatch(/event_members_phone_format/)
     expect(await seen(guest)).toEqual([])
 
-    expect((await set(owner, ' Tía Olga ')).error).toBeNull()
-    expect(await seen(guest)).toEqual([['Tía Olga', null]])
-    expect((await set(owner, 'Tía Olga', '51987654321')).error).toBeNull()
-    expect((await set(owner, 'Olga', '51911111111', other.id)).error).toBeNull()
-    expect(await seen(guest)).toEqual([['Tía Olga', '51987654321']])
+    expect((await set(owner, guest)).error).toBeNull()
+    expect(await seen(guest)).toEqual([[guest.id, null]])
+    expect((await set(owner, guest, '51987654321')).error).toBeNull()
+    expect((await set(owner, owner, '51911111111', other.id)).error).toBeNull()
+    expect(await seen(guest)).toEqual([[guest.id, '51987654321']])
     expect(await seen(outsider)).toEqual([])
     expect((await anonymous().from('event_members').select('contact_phone')).error).not.toBeNull()
 
-    expect((await owner.db.rpc('set_member_role', { p_event_id: e.id, p_user_id: guest.id, p_role: 'admin' })).error).toBeNull()
-    expect((await set(guest, 'Primo', '51922222222')).error).toBeNull()
-    expect((await owner.db.rpc('set_member_role', { p_event_id: e.id, p_user_id: guest.id, p_role: 'member' })).error).toBeNull()
-    expect(await seen(guest)).toEqual([['Tía Olga', '51987654321']])
+    for (const p_role of ['admin', 'member']) expect((await owner.db.rpc('set_member_role', { p_event_id: e.id, p_user_id: guest.id, p_role })).error).toBeNull()
+    expect(await seen(guest)).toEqual([[guest.id, '51987654321']])
+    expect((await remove(owner, guest)).error).toBeNull()
+    expect(await seen(guest)).toEqual([])
+    expect(await ok(guest.db.from('event_members').select('contact_phone').eq('user_id', guest.id))).toEqual([{ contact_phone: null }])
   })
 
   test('el último admin no se puede quitar el rol', async () => {

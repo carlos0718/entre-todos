@@ -138,6 +138,7 @@ export type Database = {
           contact_name: string | null
           contact_phone: string | null
           event_id: string
+          is_contact: boolean
           joined_at: string
           role: Database["public"]["Enums"]["member_role"]
           user_id: string
@@ -146,6 +147,7 @@ export type Database = {
           contact_name?: string | null
           contact_phone?: string | null
           event_id: string
+          is_contact?: boolean
           joined_at?: string
           role?: Database["public"]["Enums"]["member_role"]
           user_id: string
@@ -154,6 +156,7 @@ export type Database = {
           contact_name?: string | null
           contact_phone?: string | null
           event_id?: string
+          is_contact?: boolean
           joined_at?: string
           role?: Database["public"]["Enums"]["member_role"]
           user_id?: string
@@ -600,6 +603,10 @@ export type Database = {
         Returns: string
       }
       remove_allocation: { Args: { p_id: string }; Returns: undefined }
+      remove_contact: {
+        Args: { p_event_id: string; p_user_id: string }
+        Returns: undefined
+      }
       remove_member: {
         Args: { p_event_id: string; p_user_id: string }
         Returns: undefined
@@ -607,7 +614,7 @@ export type Database = {
       rotate_invite: { Args: { p_event_id: string }; Returns: string }
       save_avatar: { Args: { p_url: string }; Returns: undefined }
       set_contact: {
-        Args: { p_event_id: string; p_name: string; p_phone?: string }
+        Args: { p_event_id: string; p_phone?: string; p_user_id: string }
         Returns: undefined
       }
       set_member_role: {

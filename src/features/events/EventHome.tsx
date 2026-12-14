@@ -13,8 +13,8 @@ import { ButtonLink } from '@/ui/controls'
 import { LoadError, Loading, Section } from '@/ui/misc'
 import { useBoard, useGallery, useItems, useStages, useWorkUpdates } from './api'
 import { useEvent, useMoney } from './EventLayout'
+import { ContactsSection } from './Contacts'
 import { HomeCards } from './HomeCards'
-import { OrganizersSection } from './Organizers'
 import { varied, visibleSections, type SectionId } from './sections'
 import { StorySection } from './StorySection'
 
@@ -59,7 +59,7 @@ export function EventHome() {
       {event.is_surprise && <div className="mb-5"><Notice tone="warm"><b>¡Es sorpresa!</b> No lo cuentes ni reenvíes el link.</Notice></div>}
       <HomeCards rows={rows} cover={cover} />
       {visibleSections(event.sections).map((id) => <div key={id}>{sections[id]}</div>)}
-      <OrganizersSection />
+      <ContactsSection />
     </>
   )
 }

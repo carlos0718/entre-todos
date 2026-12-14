@@ -3,7 +3,7 @@ import { useEvent } from '@/features/events/EventLayout'
 import { backend, type Role } from '@/lib/backend'
 import { Button } from '@/ui/controls'
 import { Avatar, ConfirmButton, LoadError, Loading, Section } from '@/ui/misc'
-import { ContactForm } from './ContactForm'
+import { ContactsEditor } from './ContactsEditor'
 import { InvitePanel } from './InvitePanel'
 
 export function PeoplePage() {
@@ -16,12 +16,11 @@ export function PeoplePage() {
   // Se espera también el link: si apareciera después, empujaría el resto de la página
   if (!members.data || invite.isPending) return <Loading />
 
-  const me = members.data.find((member) => member.profile.id === userId)
 
   return (
     <>
       <InvitePanel canRotate />
-      <ContactForm name={me?.contact_name ?? me?.profile.full_name ?? ''} phone={me?.contact_phone ?? null} />
+      <ContactsEditor members={members.data} />
       <Section title="Quiénes entraron">
         <ul className="divide-y-2 divide-line border-y-2 border-line">
           {members.data.map(({ role, profile }) => (

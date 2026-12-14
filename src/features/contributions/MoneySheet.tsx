@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { unwrap, useAction } from '@/features/events/api'
 import { useEvent, useMoney } from '@/features/events/EventLayout'
-import { Organizers } from '@/features/events/Organizers'
+import { Contacts } from '@/features/events/Contacts'
 import { errorMessage } from '@/lib/errors'
 import { backend } from '@/lib/backend'
 import { MoneyField } from '@/ui/MoneyField'
@@ -57,8 +57,8 @@ export function MoneySheet({ wish: initialWish = '', onClose }: { wish?: string;
             </>
           ) : (
             <>
-              <Notice tone="warm">Todavía no está cargado a dónde transferir. Pregúntale a quien organiza y, cuando transfieras {money.format(amount!)}, avisa aquí.</Notice>
-              <Organizers />
+              <Notice tone="warm">Todavía no está cargado a dónde transferir. Pregúntalo aquí abajo y, cuando transfieras {money.format(amount!)}, avísanos con el botón.</Notice>
+              <Contacts />
             </>
           )}
           <TextField label="Mensaje para quien organiza" hint="Opcional. Por ejemplo, desde qué cuenta transferiste." maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />

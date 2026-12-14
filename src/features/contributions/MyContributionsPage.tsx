@@ -1,6 +1,6 @@
 import { useItems, useMyContributions } from '@/features/events/api'
 import { useEvent } from '@/features/events/EventLayout'
-import { Organizers } from '@/features/events/Organizers'
+import { Contacts } from '@/features/events/Contacts'
 import { ButtonLink } from '@/ui/controls'
 import { LoadError, Loading, Section } from '@/ui/misc'
 import { ContributionCard } from './ContributionCard'
@@ -28,7 +28,7 @@ export function MyContributionsPage() {
           {mine.data.map((c) => <ContributionCard key={c.id} contribution={c} itemName={c.item_id ? names.get(c.item_id) : undefined} />)}
         </ul>
       )}
-      {!isAdmin && mine.data.some((c) => c.status === 'declared') && <Section title="¿Tarda en confirmarse?"><p className="mb-3 text-soft">Escríbele a quien organiza para que revise si llegó tu transferencia.</p><Organizers /></Section>}
+      {!isAdmin && mine.data.some((c) => c.status === 'declared') && <Section title="¿Tarda en confirmarse?"><p className="mb-3 text-soft">Pregunta si ya llegó tu transferencia.</p><Contacts /></Section>}
     </>
   )
 }
