@@ -29,7 +29,7 @@ if (action === 'buscar') {
     // «producto=otra búsqueda» prueba otras palabras sin tocar la lista
     const [name, query = queries[name]] = slug.split('=')
     const hits = await ask({ q: query, per_page: '12' })
-    found[name] = hits.map((hit) => ({ id: hit.id, page: hit.pageURL, preview: hit.webformatURL.replace('_640', '_180'), tags: hit.tags }))
+    found[name] = hits.map((hit) => ({ id: hit.id, page: hit.pageURL, preview: hit.previewURL, tags: hit.tags }))
     console.log(name, hits.length)
   }
   writeFileSync(`${work}/candidatas.json`, JSON.stringify(found, null, 1))
@@ -48,9 +48,10 @@ if (action === 'buscar') {
     execFileSync('sips', ['-Z', '420', '-s', 'format', 'jpeg', '-s', 'formatOptions', '62', original, '--out', `${root}public/catalogo/${slug}.jpg`], { stdio: 'ignore' })
     rmSync(original)
     photos[slug] = hit.pageURL
+    // Se guarda en cada vuelta: si se corta la red, se sigue desde ahí
+    writeFileSync(list, `${JSON.stringify(Object.fromEntries(Object.entries(photos).sort()), null, 2)}\n`)
     console.log(slug)
   }
-  writeFileSync(list, `${JSON.stringify(Object.fromEntries(Object.entries(photos).sort()), null, 2)}\n`)
 } else {
   console.error('Uso: node scripts/catalog-photos.mjs buscar|guardar …')
   process.exit(1)
