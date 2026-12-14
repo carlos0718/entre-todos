@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
 import { EMPTY_BOARD, itemState, type ItemBoard } from '@/lib/progress'
 import type { Item } from '@/lib/backend'
-import { giftText, thanksText } from './ItemRow'
+import { moneyFor } from '@/lib/currency'
+import { THEMES } from '@/lib/themes'
+import { giftText, statusText, thanksText } from './ItemRow'
 
 const ana = { name: 'Ana', avatar: null, mine: false }
 const me = { name: 'Beto', avatar: null, mine: true }
@@ -42,4 +44,10 @@ test('entre varios nombra a quienes participan y resume si son muchos', () => {
 
 test('comprado entre varios agradece a todos', () => {
   expect(thanks({ gift: { ...gift, shared: true, people: [ana, me] } }, 'bought')).toBe('Gracias a Ana y a ti')
+})
+
+test('sin precio no dice nada del precio', () => {
+  const status = (price_estimate: number | null) => statusText({ item: { price_estimate } as Item, state: 'open' }, moneyFor('PEN'), Object.values(THEMES)[0])
+  expect(status(null)).toBe('')
+  expect(status(100)).toMatch(/^Cuesta .*100/)
 })

@@ -28,7 +28,7 @@ export function ContactsEditor({ members }: { members: Member[] }) {
   return (
     <div ref={section}>
       <Section title="A quién contactar">
-        <p className="-mt-1 mb-4 text-soft">Aparecen en el inicio con su nombre y su foto de Google, para que los invitados sepan a quién preguntarle.{chosen.length === 0 && ' Mientras no elijas a nadie, aparecen quienes organizan.'}</p>
+        <p className="-mt-1 mb-4 text-soft">Aparecen en el inicio y en cada producto, con su nombre y su foto de Google, para que los invitados sepan a quién preguntarle.{chosen.length === 0 && ' Mientras no elijas a nadie, aparecen quienes organizan.'}</p>
         {chosen.length > 0 && (
           <ul className="mb-5 divide-y-2 divide-line border-y-2 border-line">
             {chosen.map((member) => <ContactRow key={member.profile.id} member={member} name={label(member)} />)}

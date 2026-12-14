@@ -12,13 +12,14 @@ import { ItemThumb } from './ItemThumb'
 
 export interface ItemRowData { item: Item; board?: ItemBoard; state: ItemState }
 
+/** Vacío si el producto está libre y no tiene precio: el precio es opcional y no hace falta decir nada. */
 export function statusText({ item, board = EMPTY_BOARD, state }: ItemRowData, money: Money, theme: Theme): string {
   switch (state) {
     case 'delivered': return theme.delivered
     case 'bought': return 'Comprado'
     case 'gifted': return giftText(board.gift!)
     case 'pool': return 'Se compra con el pozo común'
-    case 'open': return item.price_estimate ? `Cuesta ${money.format(item.price_estimate)}` : 'Precio a confirmar'
+    case 'open': return item.price_estimate ? `Cuesta ${money.format(item.price_estimate)}` : ''
   }
 }
 
@@ -61,6 +62,7 @@ export function ItemRow({ base, onImage, onImportant, ...row }: ItemRowData & { 
   const { item, state } = row
   const covered = isCovered(state)
   const thanks = covered && thanksText(row)
+  const status = statusText(row, money, theme)
   return (
     <li className={onImage && 'flex items-center gap-3.5'}>
       {onImage && (
@@ -74,7 +76,7 @@ export function ItemRow({ base, onImage, onImportant, ...row }: ItemRowData & { 
         <span className="min-w-0 flex-1">
           <span className="block font-semibold leading-snug">{item.name}</span>
           {covered && <CoveredTag className="my-1" />}
-          <span className={`block leading-snug ${covered ? 'font-semibold text-brand' : 'text-ink'}`}>{statusText(row, money, theme)}</span>
+          {status && <span className={`block leading-snug ${covered ? 'font-semibold text-brand' : 'text-ink'}`}>{status}</span>}
           <span className="block text-sm text-soft">
             {roomName(item.room, theme)}
             {thanks && `. ${thanks}`}

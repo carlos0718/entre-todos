@@ -13,6 +13,7 @@ export function ItemCard({ base, index, ...row }: ItemRowData & { base: string; 
   const { item, state } = row
   const covered = isCovered(state)
   const thanks = covered && thanksText(row)
+  const status = statusText(row, money, theme)
   return (
     <li>
       <Link to={`${base}/lista/${item.id}`} className="relative block">
@@ -22,7 +23,7 @@ export function ItemCard({ base, index, ...row }: ItemRowData & { base: string; 
         </span>
         {covered && <CoveredTag className="absolute top-2 left-2" />}
         <span className="mt-2 block leading-snug font-semibold">{item.name}</span>
-        <span className={`block leading-snug ${covered ? 'font-semibold text-brand' : 'text-soft'}`}>{statusText(row, money, theme)}</span>
+        {status && <span className={`block leading-snug ${covered ? 'font-semibold text-brand' : 'text-soft'}`}>{status}</span>}
         {thanks && <span className="block text-sm leading-snug text-soft">{thanks}</span>}
       </Link>
     </li>

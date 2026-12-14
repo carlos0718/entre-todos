@@ -60,7 +60,7 @@ export function AdminItemsPage() {
       )}
       {unpriced.length > 0 && (
         <Section title={`Sin precio (${unpriced.length})`}>
-          <p className="mb-3 text-soft">Entra a cada uno y toca «Editar» para ponerle precio. Así se sabe cuánto cuesta regalarlo{event.has_pool && ' y para qué alcanza el pozo'}.</p>
+          <p className="mb-3 text-soft">El precio es opcional. Si quieres ponerlo, entra al producto y toca «Editar»: así se sabe cuánto cuesta regalarlo{event.has_pool && ' y para qué alcanza el pozo'}.</p>
           {rowList(unpriced)}
         </Section>
       )}

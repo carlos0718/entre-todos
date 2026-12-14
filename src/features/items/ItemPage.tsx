@@ -6,6 +6,7 @@ import { GiftSheet } from '@/features/contributions/GiftSheet'
 import { MoneySheet } from '@/features/contributions/MoneySheet'
 import { GiftActions, GiftPeople, LeaveGift } from '@/features/contributions/SharedGift'
 import { useBoard, useItems } from '@/features/events/api'
+import { ItemContacts } from '@/features/events/Contacts'
 import { useEvent, useMoney } from '@/features/events/EventLayout'
 import { roomName } from '@/lib/labels'
 import { hasPhoto, useItemPhoto } from '@/lib/photos'
@@ -45,6 +46,7 @@ export function ItemPage() {
   const shared = gift?.shared ?? false
   // Mientras no se compró, alguien se puede sumar o salir
   const pending = item.purchase === 'pending'
+  const status = shared && state === 'gifted' ? 'Regalo entre varios' : statusText({ item, board, state }, money, theme)
 
   return (
     <>
@@ -59,10 +61,10 @@ export function ItemPage() {
 
       {!published ? (
         <div className="mt-6"><Notice>{item.approval === 'suggested' ? 'Es una sugerencia. Falta que quien organiza la apruebe.' : 'Esta sugerencia no se sumó a la lista.'}</Notice></div>
-      ) : (
+      ) : (status || isCovered(state) || people.length > 0) && (
         <div className="mt-6 rounded-lg border-2 border-line bg-white p-4">
           {isCovered(state) && <CoveredTag className="mb-2" />}
-          <p className="font-display text-2xl font-bold">{shared && state === 'gifted' ? 'Regalo entre varios' : statusText({ item, board, state }, money, theme)}</p>
+          {status && <p className="font-display text-2xl font-bold">{status}</p>}
           {gift && shared ? <GiftPeople gift={gift} /> : people.length > 0 && (
             <div className="mt-4 flex items-center gap-3">
               <Faces people={people} max={5} size="size-14" />
@@ -92,6 +94,7 @@ export function ItemPage() {
 
       {published && <ShareProduct item={item} join={shared && pending} primary={shared && pending && gift?.mine} />}
       {gift?.shared && gift.mine && pending && <LeaveGift item={item} />}
+      {published && <ItemContacts itemName={item.name} />}
 
       {isAdmin && <AdminItemTools item={item} state={state} poolBalance={boards.data.pool.balance} />}
       {(open === 'gift' || open === 'shared') && <GiftSheet item={item} shared={open === 'shared'} onClose={() => setOpen(null)} />}
