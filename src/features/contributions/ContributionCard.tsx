@@ -26,6 +26,7 @@ export function ContributionCard({ contribution: c, itemName, person, admin = fa
         <p className="shrink-0 font-semibold">{c.kind === 'gift' ? 'Regalo entero' : money.format(c.amount!)}</p>
       </div>
       <p className="text-soft">{person && `${destination}. `}{STATUS[c.status]}. {formatDate(c.created_at)}</p>
+      {c.wish && <p className="mt-1">{admin ? 'Le' : 'Te'} gustaría que se use para: <b>{c.wish}</b></p>}
       {c.note && <p className="mt-1">“{c.note}”</p>}
       {(canCancel || (admin && c.status === 'declared')) && (
         <div className="mt-3 flex flex-wrap gap-2">

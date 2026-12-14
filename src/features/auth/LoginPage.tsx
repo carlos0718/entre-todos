@@ -45,11 +45,11 @@ export function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center px-4 py-10">
-      <TileBand fills={[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.55, 0, 0, 0]} />
+      <TileBand fills={[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0]} />
       <h1 className="mt-8 text-4xl">{invited ? 'Te invitaron a colaborar' : 'Entre Todos'}</h1>
       <p className="mt-3 text-lg text-soft">
         {invited
-          ? 'Entra para ver qué falta y elegir cómo sumarte: un regalo entero, una parte o un aporte al pozo.'
+          ? 'Entra para ver qué falta y elegir cómo sumarte: con un regalo o con lo que puedas en el pozo común.'
           : 'Arma una lista de lo que hace falta y repártela entre familia y amigos.'}
       </p>
       <Button variant="secondary" className="mt-8 w-full text-lg" onClick={start} busy={busy}>{googleIcon}Entrar con Google</Button>

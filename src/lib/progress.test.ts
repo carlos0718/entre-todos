@@ -1,41 +1,35 @@
 import { expect, test } from 'vitest'
-import { EMPTY_BOARD, isCovered, itemProgress, splitAmount, type ItemBoard } from './progress'
+import { EMPTY_BOARD, isCovered, itemState, poolReach } from './progress'
 
-const item = { price_estimate: 1000, purchase: 'pending' } as const
-const board = (values: Partial<ItemBoard>): ItemBoard => ({ ...EMPTY_BOARD, ...values })
+const item = { purchase: 'pending' } as const
 const gift = { name: 'Ana', avatar: null, mine: false, status: 'reserved' } as const
 
-test('sin aportes, la loseta está vacía', () => {
-  expect(itemProgress(item)).toEqual({ state: 'open', fill: 0, collected: 0, remaining: 1000 })
+test('falta hasta que alguien lo regala o se usa el pozo', () => {
+  expect(itemState(item)).toBe('open')
+  expect(isCovered('open')).toBe(false)
+  expect(itemState(item, { ...EMPTY_BOARD, gift })).toBe('gifted')
+  expect(itemState(item, { ...EMPTY_BOARD, fromPool: 50 })).toBe('pool')
 })
 
-test('suma lo confirmado, lo avisado y lo que puso el pozo', () => {
-  expect(itemProgress(item, board({ confirmed: 200, declared: 100, fromPool: 200 }))).toEqual({
-    state: 'partial', fill: 0.5, collected: 500, remaining: 500,
-  })
+test('comprado y entregado mandan sobre lo demás', () => {
+  expect(itemState({ purchase: 'bought' }, { ...EMPTY_BOARD, gift })).toBe('bought')
+  expect(isCovered(itemState({ purchase: 'delivered' }))).toBe(true)
 })
 
-test('se completa al llegar al precio, aunque el precio baje después', () => {
-  expect(itemProgress(item, board({ confirmed: 1000 }))).toMatchObject({ state: 'funded', fill: 1, remaining: 0 })
-  expect(itemProgress({ ...item, price_estimate: 800 }, board({ confirmed: 1000 }))).toMatchObject({ state: 'funded', remaining: 0 })
+const product = (name: string, price_estimate: number | null, priority: 'essential' | 'later' = 'essential') => ({ name, price_estimate, priority })
+const reach = (balance: number, ...items: ReturnType<typeof product>[]) => {
+  const { enough, next } = poolReach(balance, items)
+  return [enough.map((i) => i.name), next && [next.item.name, next.short]]
+}
+
+test('el pozo alcanza primero para lo necesario y lo más barato', () => {
+  const list = [product('Cocina', 1200), product('Adorno', 10, 'later'), product('Hervidor', 80), product('Ollas', 150)]
+  expect(reach(0, ...list)).toEqual([[], ['Hervidor', 80]])
+  expect(reach(250, ...list)).toEqual([['Hervidor', 'Ollas'], ['Cocina', 1180]])
+  expect(reach(5000, ...list)).toEqual([['Hervidor', 'Ollas', 'Cocina', 'Adorno'], null])
 })
 
-test('regalado, comprado y entregado cuentan como cubiertos', () => {
-  expect(itemProgress(item, board({ gift })).state).toBe('gifted')
-  expect(itemProgress({ ...item, purchase: 'bought' }, board({ gift })).state).toBe('bought')
-  expect(isCovered(itemProgress({ ...item, purchase: 'delivered' }))).toBe(true)
-})
-
-test('sin precio no inventa cuánto falta', () => {
-  expect(itemProgress({ ...item, price_estimate: null }).remaining).toBeNull()
-})
-
-test('los centavos no dejan restos', () => {
-  expect(itemProgress({ ...item, price_estimate: 0.3 }, board({ confirmed: 0.1, declared: 0.2 }))).toMatchObject({ state: 'funded', remaining: 0 })
-  expect(splitAmount(1.1, 1)).toEqual({ toItem: 1, toPool: 0.1 })
-})
-
-test('lo que sobra de un aporte va al pozo', () => {
-  expect(splitAmount(700, 500)).toEqual({ toItem: 500, toPool: 200 })
-  expect(splitAmount(300, 500)).toEqual({ toItem: 300, toPool: 0 })
+test('lo que no tiene precio no entra en la cuenta, y los centavos no dejan restos', () => {
+  expect(reach(100, product('Mesa', null))).toEqual([[], null])
+  expect(reach(0.3, product('A', 0.1), product('B', 0.2))).toEqual([['A', 'B'], null])
 })

@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useBoard, useItems } from '@/features/events/api'
 import { useEvent } from '@/features/events/EventLayout'
 import { ROOM_KEYS, roomName } from '@/lib/labels'
-import { isCovered, itemProgress } from '@/lib/progress'
+import { isCovered, itemState } from '@/lib/progress'
 import type { Room } from '@/lib/backend'
 import { useTheme } from '@/lib/themes'
 import { ButtonLink, Chips } from '@/ui/controls'
@@ -29,9 +29,9 @@ export function ItemsPage() {
   const usedRooms = ROOM_KEYS.filter((key) => published.some((item) => item.room === key))
   const all = published
     .filter((item) => room === 'any' || item.room === room)
-    .map((item) => ({ item, board: board.data.items[item.id], progress: itemProgress(item, board.data.items[item.id]) }))
-  const covered = all.filter((row) => isCovered(row.progress))
-  const missing = all.filter((row) => !isCovered(row.progress))
+    .map((item) => ({ item, board: board.data.items[item.id], state: itemState(item, board.data.items[item.id]) }))
+  const covered = all.filter((row) => isCovered(row.state))
+  const missing = all.filter((row) => !isCovered(row.state))
   const rows = { todo: all, falta: missing, conseguido: covered }[show]
   const groups = [
     { title: theme.essential, rows: rows.filter((row) => row.item.priority === 'essential') },

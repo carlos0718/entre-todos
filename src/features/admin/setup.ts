@@ -1,5 +1,5 @@
 import { useBoard, useItems, useMembers } from '@/features/events/api'
-import { EMPTY_BOARD, itemProgress, type Board } from '@/lib/progress'
+import { itemState, type Board } from '@/lib/progress'
 import type { EventRow, Item } from '@/lib/backend'
 
 export type SetupStep = 'list' | 'prices' | 'payment' | 'invite'
@@ -23,7 +23,7 @@ export function setupFor(event: Pick<EventRow, 'payment_alias'>, items: Pick<Ite
   const list = items.filter((item) => item.approval === 'published')
   if (list.length > 0 && members > 1) return null
   // Lo que alguien ya regala o ya se compró no necesita precio
-  const unpriced = list.filter((item) => item.price_estimate === null && itemProgress(item, board.items[item.id] ?? EMPTY_BOARD).state === 'open').length
+  const unpriced = list.filter((item) => item.price_estimate === null && itemState(item, board.items[item.id]) === 'open').length
   const done = { list: list.length > 0, prices: list.length > 0 && unpriced === 0, payment: Boolean(event.payment_alias), invite: members > 1 }
   const steps = Object.keys(done) as SetupStep[]
   return { done, next: steps.find((step) => !done[step])!, doneCount: steps.filter((step) => done[step]).length, total: steps.length, items: list.length, unpriced }

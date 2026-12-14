@@ -57,8 +57,15 @@ export async function newItem(admin: TestUser, eventId: string, values: Record<s
   return row.id
 }
 
-export const money = (user: TestUser, eventId: string, itemId: string | null, amount: number) =>
-  user.db.rpc('declare_money', { p_event_id: eventId, p_item_id: itemId, p_amount: amount })
+export const money = (user: TestUser, eventId: string, amount: number, wish?: string) =>
+  user.db.rpc('declare_money', { p_event_id: eventId, p_amount: amount, p_wish: wish })
+
+/** Un aporte al pozo que quien organiza ya confirmó. */
+export async function poolMoney(admin: TestUser, user: TestUser, eventId: string, amount: number) {
+  const id = await ok<string>(money(user, eventId, amount))
+  await ok(admin.db.rpc('confirm_contribution', { p_id: id }))
+  return id
+}
 
 export const board = (user: TestUser, eventId: string) => ok<Board>(user.db.rpc('get_event_board', { p_event_id: eventId }))
 

@@ -27,8 +27,7 @@ export function CurrencyChange({ eventId, from, to, convert, onConvert, rate, on
 
   // Los más caros primero: ahí se nota enseguida un tipo de cambio mal escrito
   const priced = (items.data ?? []).filter((item) => item.price_estimate !== null).sort((a, b) => b.price_estimate! - a.price_estimate!)
-  const given = board.data ? board.data.pool.balance + board.data.pool.declared + board.data.pool.used
-    + Object.values(board.data.items).reduce((sum, item) => sum + item.confirmed + item.declared, 0) : 0
+  const given = board.data ? board.data.pool.balance + board.data.pool.declared + board.data.pool.used : 0
 
   return (
     <div className="space-y-5 empty:hidden">

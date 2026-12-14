@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ItemCard } from '@/features/items/ItemCard'
-import { formatDate } from '@/lib/format'
+import type { Item } from '@/lib/backend'
+import { formatDate, joinNames } from '@/lib/format'
 import { STAGES } from '@/lib/labels'
-import { isCovered, itemProgress } from '@/lib/progress'
+import { isCovered, itemState, poolReach } from '@/lib/progress'
 import { useTheme } from '@/lib/themes'
 import { InlineMedia } from '@/ui/MediaView'
 import { Rain } from '@/ui/Decor'
@@ -27,9 +28,9 @@ export function EventHome() {
 
   const rows = items.data
     .filter((item) => item.approval === 'published')
-    .map((item) => ({ item, board: board.data.items[item.id], progress: itemProgress(item, board.data.items[item.id]) }))
-  const done = rows.filter((row) => isCovered(row.progress))
-  const missing = rows.filter((row) => !isCovered(row.progress))
+    .map((item) => ({ item, board: board.data.items[item.id], state: itemState(item, board.data.items[item.id]) }))
+  const done = rows.filter((row) => isCovered(row.state))
+  const missing = rows.filter((row) => !isCovered(row.state))
   const urgent = missing.filter((row) => row.item.priority === 'essential')
   const featured = varied(urgent.length ? urgent : missing).slice(0, 4)
   // Con la tarjeta apagada, la foto elegida se ve en la galería como las demás
@@ -48,7 +49,7 @@ export function EventHome() {
       </Section>
     ),
     works: <WorksSection />,
-    pool: <PoolSection balance={board.data.pool.balance} />,
+    pool: <PoolSection balance={board.data.pool.balance} missing={missing.map((row) => row.item)} />,
   }
 
   return (
@@ -88,15 +89,16 @@ function WorksSection() {
   )
 }
 
-function PoolSection({ balance }: { balance: number }) {
+function PoolSection({ balance, missing }: { balance: number; missing: Item[] }) {
   const { base } = useEvent()
   const money = useMoney()
+  const { enough } = poolReach(balance, missing)
   return (
     <section className="mt-9">
       <Link to={`${base}/pozo`} className="block rounded-2xl bg-brand p-5 text-white hover:bg-brand-dark">
         <h2 className="text-xl">Pozo común</h2>
         <p className="mt-3 font-display text-4xl leading-none font-bold">{money.format(balance)}</p>
-        <p className="mt-2">Para sumar lo que puedas sin elegir un producto. Se usa donde más haga falta.</p>
+        <p className="mt-2">{enough.length > 0 ? `Ya alcanza para: ${joinNames([...enough.slice(0, 3).map((item) => item.name), ...(enough.length > 3 ? ['más'] : [])])}.` : 'Cada uno pone lo que puede y se compra lo que nadie regaló.'}</p>
         <span className="mt-3 inline-block font-semibold underline underline-offset-4">Aportar al pozo</span>
       </Link>
     </section>

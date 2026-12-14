@@ -24,6 +24,7 @@ export type Database = {
           resolved_by: string | null
           status: Database["public"]["Enums"]["contribution_status"]
           user_id: string
+          wish: string | null
         }
         Insert: {
           amount?: number | null
@@ -37,6 +38,7 @@ export type Database = {
           resolved_by?: string | null
           status: Database["public"]["Enums"]["contribution_status"]
           user_id: string
+          wish?: string | null
         }
         Update: {
           amount?: number | null
@@ -50,6 +52,7 @@ export type Database = {
           resolved_by?: string | null
           status?: Database["public"]["Enums"]["contribution_status"]
           user_id?: string
+          wish?: string | null
         }
         Relationships: [
           {
@@ -575,8 +578,8 @@ export type Database = {
         Args: {
           p_amount: number
           p_event_id: string
-          p_item_id?: string
           p_note?: string
+          p_wish?: string
         }
         Returns: string
       }

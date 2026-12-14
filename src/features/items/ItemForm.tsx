@@ -42,7 +42,7 @@ export function ItemForm({ eventId, item, mode, onDone }: Props) {
       <TextField label="¿Qué es?" placeholder={theme.starter[0][2][0]} error={errors.name?.message} {...register('name')} />
       <SelectField label={theme.roomLabel} {...register('room')}>{rooms.map((key) => <option key={key} value={key}>{roomName(key, theme)}</option>)}</SelectField>
       <Controller control={control} name="price" render={({ field: { value, onChange } }) => (
-        <MoneyField label={`Precio estimado en ${money.plural}`} hint="Opcional. Sin precio se puede regalar entero, pero no poner una parte." value={value} onChange={onChange} />
+        <MoneyField label={`Precio estimado en ${money.plural}`} hint="Opcional. Ayuda a elegir qué regalar y a saber para qué alcanza el pozo." value={value} onChange={onChange} />
       )} />
       <TextField label="Link para comprarlo" type="url" inputMode="url" placeholder="https://" error={errors.link?.message} {...register('link')} />
       <TextArea label="Detalles" hint="Medidas, color, marca o lo que ayude a elegir bien." error={errors.description?.message} {...register('description')} />
